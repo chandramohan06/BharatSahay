@@ -6,8 +6,18 @@ import logger from '../utils/logger';
 
 export const seedAdmin = async (): Promise<void> => {
   try {
-    const adminEmail = process.env.ADMIN_EMAIL || env.ADMIN_EMAIL || 'admin@example.com';
-    const adminPassword = process.env.ADMIN_PASSWORD || env.ADMIN_PASSWORD || 'AdminPassword123!';
+    const adminEmail = process.env.ADMIN_EMAIL || env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD || env.ADMIN_PASSWORD;
+
+    if (!adminEmail) {
+      throw new Error('ADMIN_EMAIL environment variable is required to seed the admin user.');
+    }
+
+    if (!adminPassword || adminPassword === 'CHANGE_ME' || adminPassword.length < 8) {
+      throw new Error(
+        'ADMIN_PASSWORD environment variable must be explicitly set (at least 8 characters, not CHANGE_ME) to seed the admin user.'
+      );
+    }
 
     const existingAdmin = await UserModel.findOne({ email: adminEmail.toLowerCase() });
     if (existingAdmin) {

@@ -10,6 +10,9 @@ import apiV1Router from './routes';
 export const createApp = (): Application => {
   const app: Application = express();
 
+  // Trust first proxy (Render / reverse proxy) for accurate client IP in rate limiting
+  app.set('trust proxy', 1);
+
   // Security Middleware
   app.use(helmet());
   app.use(

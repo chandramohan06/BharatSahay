@@ -27,30 +27,54 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.string().transform(Number).default('5000'),
-  API_BASE_URL: z.string().url().default('http://localhost:5000'),
-  AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
-  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
-  JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters long'),
-  JWT_EXPIRES_IN: z.string().default('7d'),
-  ALLOWED_ORIGINS: z.string().default('http://localhost:3000,http://localhost:5173'),
-  ADMIN_EMAIL: z.string().email().optional().default('admin@example.com'),
-  ADMIN_PASSWORD: z.string().min(8).optional().default('AdminPassword123!'),
-  LLM_PROVIDER: z.string().optional().default('mock'),
-  LLM_API_KEY: z.string().optional().default(''),
-  LLM_MODEL: z.string().optional().default('gemini-1.5-flash'),
-  EMBEDDING_MODEL: z.string().optional().default('sentence-transformers/all-MiniLM-L6-v2'),
-  VECTOR_STORE: z.string().optional().default('memory'),
-  AI_REQUEST_TIMEOUT_MS: z.string().transform(Number).optional().default('15000'),
-  DOCUMENT_MAX_SIZE_MB: z.string().transform(Number).optional().default('10'),
-  DOCUMENT_RETENTION_DAYS: z.string().transform(Number).optional().default('7'),
-  OCR_PROVIDER: z.string().optional().default('mock'),
-  OCR_LOW_CONFIDENCE_THRESHOLD: z.string().transform(Number).optional().default('0.70'),
-  DOCUMENT_UPLOAD_RATE_LIMIT: z.string().transform(Number).optional().default('20'),
-  DOCUMENT_PROCESS_RATE_LIMIT: z.string().transform(Number).optional().default('30'),
-});
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.string().transform(Number).default('5000'),
+    API_BASE_URL: z.string().url().default('http://localhost:5000'),
+    AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
+    MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+    JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters long'),
+    JWT_EXPIRES_IN: z.string().default('7d'),
+    ALLOWED_ORIGINS: z.string().default('http://localhost:3000,http://localhost:5173'),
+    ADMIN_EMAIL: z.string().email().optional().default('admin@example.com'),
+    ADMIN_PASSWORD: z.string().min(8).optional(),
+    LLM_PROVIDER: z.string().optional().default('mock'),
+    LLM_API_KEY: z.string().optional().default(''),
+    LLM_MODEL: z.string().optional().default('gemini-1.5-flash'),
+    EMBEDDING_MODEL: z.string().optional().default('sentence-transformers/all-MiniLM-L6-v2'),
+    VECTOR_STORE: z.string().optional().default('memory'),
+    AI_REQUEST_TIMEOUT_MS: z.string().transform(Number).optional().default('15000'),
+    DOCUMENT_MAX_SIZE_MB: z.string().transform(Number).optional().default('10'),
+    DOCUMENT_RETENTION_DAYS: z.string().transform(Number).optional().default('7'),
+    OCR_PROVIDER: z.string().optional().default('mock'),
+    OCR_LOW_CONFIDENCE_THRESHOLD: z.string().transform(Number).optional().default('0.70'),
+    DOCUMENT_UPLOAD_RATE_LIMIT: z.string().transform(Number).optional().default('20'),
+    DOCUMENT_PROCESS_RATE_LIMIT: z.string().transform(Number).optional().default('30'),
+  })
+  .superRefine((data, ctx) => {
+    if (data.NODE_ENV === 'production') {
+      const insecureSecrets = [
+        'dev_jwt_secret_key_must_be_at_least_32_characters_long',
+        'your_jwt_secret_key_must_be_at_least_32_characters_long',
+        'dev_jwt_secret_change_in_production_32_chars',
+      ];
+      if (data.JWT_SECRET.length < 32 || insecureSecrets.includes(data.JWT_SECRET)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['JWT_SECRET'],
+          message: 'In production, JWT_SECRET must be a strong secret of at least 32 characters',
+        });
+      }
+      if (/^mongodb(\+srv)?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(data.MONGODB_URI)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['MONGODB_URI'],
+          message: 'In production, MONGODB_URI must not point to localhost or 127.0.0.1',
+        });
+      }
+    }
+  });
 
 // Source Validation Schemas
 export const createSourceSchema = z.object({

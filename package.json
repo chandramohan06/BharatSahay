@@ -1,0 +1,33 @@
+{
+  "name": "bharatsahay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered Government Scheme Discovery and Eligibility Guidance Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:packages": "npm run build --workspace=packages/shared && npm run build --workspace=packages/config && npm run build --workspace=packages/validation",
+    "build:apps": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
+    "build": "npm run build:packages && npm run build:apps",
+    "dev": "npm run dev --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "seed:admin": "npm run seed:admin --workspace=apps/api",
+    "seed:schemes": "npm run seed:schemes --workspace=apps/api",
+    "validate:data": "npm run validate:data --workspace=apps/api"
+  },
+  "keywords": [
+    "government-schemes",
+    "india",
+    "ai",
+    "rag",
+    "civic-tech"
+  ],
+  "author": "BharatSahay Team",
+  "license": "MIT",
+  "devDependencies": {
+    "puppeteer-core": "^25.16.0"
+  }
+}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="penBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5f3ff"/>
+      <stop offset="50%" stop-color="#ede9fe"/>
+      <stop offset="100%" stop-color="#ddd6fe"/>
+    </linearGradient>
+    <linearGradient id="penAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#penBg)"/>
+  <circle cx="700" cy="100" r="150" fill="#a78bfa" opacity="0.25"/>
+  <circle cx="100" cy="400" r="160" fill="#8b5cf6" opacity="0.15"/>
+  
+  <g transform="translate(260, 60)">
+    <rect x="0" y="0" width="280" height="280" rx="140" fill="#ffffff" opacity="0.9" filter="drop-shadow(0 15px 30px rgba(109,40,217,0.15))"/>
+    <!-- Shield with Heart / Pension security -->
+    <path d="M140 60 L210 95 L210 160 C210 205 175 235 140 245 C105 235 70 205 70 160 L70 95 Z" fill="url(#penAccent)"/>
+    <path d="M140 120 C140 120 125 105 115 115 C105 125 115 140 140 160 C165 140 175 125 165 115 C155 105 140 120 140 120 Z" fill="#ffffff"/>
+  </g>
+  
+  <text x="400" y="390" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="800" fill="#4c1d95" text-anchor="middle">
+    Social Security &amp; Pension
+  </text>
+  <text x="400" y="425" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="600" fill="#5b21b6" text-anchor="middle">
+    Atal Pension Yojana • IGNOAPS • PM-KMY Senior Dignity
+  </text>
+</svg>

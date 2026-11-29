@@ -1,0 +1,62 @@
+[
+  {
+    "item": "Homepage Public Loading & Featured Schemes",
+    "status": "PASS",
+    "evidence": "Heading: \"Find the Government Schemes You Deserve.\", Search Input: true, Schemes Rendered: 16"
+  },
+  {
+    "item": "Bilingual Language Switching (English ↔ Hindi)",
+    "status": "PASS",
+    "evidence": "Translated heading: \"अपने हक़ की सरकारी योजनाएं खोजें और लाभ पाएं।\""
+  },
+  {
+    "item": "Scheme Details Modal & Benefits Inspection",
+    "status": "PASS",
+    "evidence": "Modal opened for: \"Pradhan Mantri E2E Sahay Yojana\", Verified Benefit Section: true"
+  },
+  {
+    "item": "Public Scheme Search Page Accessibility",
+    "status": "PASS",
+    "evidence": "Search Heading: \"Find Government Schemes You Qualify For\""
+  },
+  {
+    "item": "Deterministic Eligibility Checker Public Access",
+    "status": "PASS",
+    "evidence": "Active scheme under evaluation: \"SCHEME_PM_KISAN\""
+  },
+  {
+    "item": "Public Required Document Guidance (No Login)",
+    "status": "PASS",
+    "evidence": "Heading: \"Required Documents & Preparation Guidance\", Civic Document Cards: 10"
+  },
+  {
+    "item": "Document Vault Login Restriction Enforced",
+    "status": "PASS",
+    "evidence": "Account required prompt shown: true"
+  },
+  {
+    "item": "Authentication Flow Routes (/login, /register)",
+    "status": "PASS",
+    "evidence": "Clean responsive authentication screens accessible"
+  },
+  {
+    "item": "Protected Route Redirection (/dashboard & /admin)",
+    "status": "PASS",
+    "evidence": "Dashboard redirect: http://localhost:3000/login, Admin redirect: http://localhost:3000/login"
+  },
+  {
+    "item": "Mobile Responsive Layout (375px No Overflow)",
+    "status": "PASS",
+    "evidence": "ScrollWidth: <= 375px, Overflow detected: false"
+  },
+  {
+    "item": "Mobile Navigation Menu Drawer Functionality",
+    "status": "PASS",
+    "evidence": "Mobile menu drawer expanded: true"
+  },
+  {
+    "item": "Image Assets Loading & Fallbacks",
+    "status": "FAIL",
+    "evidence": "Broken Images: 6 (http://localhost:3000/images/category-education.jpg, http://localhost:3000/images/category-women.svg, http://localhost:3000/images/category-housing.jpg, http://localhost:3000/images/category-employment.jpg, http://localhost:3000/images/category-business.svg, http://localhost:3000/images/category-pension.svg)"
+  }
+]

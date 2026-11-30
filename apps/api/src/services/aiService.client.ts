@@ -16,14 +16,18 @@ import { SourceModel } from '../models/Source.model';
 
 export class AIServiceClient {
   private baseUrl: string;
+  private timeoutMs: number;
 
-  constructor(baseUrl: string = env.AI_SERVICE_URL) {
+  constructor(baseUrl: string = env.AI_SERVICE_URL, timeoutMs: number = env.AI_REQUEST_TIMEOUT_MS || 15000) {
     this.baseUrl = baseUrl;
+    this.timeoutMs = timeoutMs;
   }
 
   async checkHealth(): Promise<IHealthStatus | null> {
     try {
-      const response = await fetch(`${this.baseUrl}/health`);
+      const response = await fetch(`${this.baseUrl}/health`, {
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
       if (!response.ok) {
         throw new Error(`AI service responded with HTTP status ${response.status}`);
       }
@@ -45,6 +49,7 @@ export class AIServiceClient {
       const response = await fetch(`${this.baseUrl}/search`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(this.timeoutMs),
         body: JSON.stringify({
           query: params.query,
           state: params.state,
@@ -74,6 +79,7 @@ export class AIServiceClient {
       const response = await fetch(`${this.baseUrl}/query`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(this.timeoutMs),
         body: JSON.stringify({
           query: params.query,
           language: params.language || 'auto',

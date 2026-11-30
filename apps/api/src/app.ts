@@ -17,7 +17,7 @@ export const createApp = (): Application => {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.ALLOWED_ORIGINS.split(','),
+      origin: env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean),
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],

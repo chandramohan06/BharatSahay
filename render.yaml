@@ -4,7 +4,7 @@ services:
     name: bharatsahay-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build:packages && npm run build --workspace=apps/api
+    buildCommand: npm ci --include=dev && npm run build:packages && npm run build --workspace=apps/api
     startCommand: npm run start --workspace=apps/api
     healthCheckPath: /api/v1/health
     envVars:

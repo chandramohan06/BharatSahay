@@ -44,14 +44,38 @@ class EvidenceReranker:
     def _compute_profile_match(self, chunk: SchemeChunk, profile: ExtractedProfile) -> float:
         score = 0.0
         content_lower = (chunk.content + " " + chunk.scheme_name + " " + chunk.section).lower()
+        category_lower = str(chunk.metadata.get("category") or "").lower()
 
-        # Occupation match
+        # Occupation match & Category alignment
         if profile.occupation and profile.occupation.value:
             occ = str(profile.occupation.value).lower()
             if occ in content_lower:
                 score += 0.4
-            elif occ == "farmer" and any(term in content_lower for term in ["kisan", "krishi", "agriculture", "land", "crop", "fasal"]):
-                score += 0.4
+            elif occ == "farmer":
+                if any(term in content_lower for term in ["kisan", "krishi", "agriculture", "land", "crop", "fasal"]):
+                    score += 0.45
+                if "agriculture" in category_lower:
+                    score += 0.35
+                # Negative penalty: do not rank commercial enterprise / business loans as primary for a farmer query
+                if any(term in category_lower for term in ["entrepreneurship", "msme"]) or any(kw in chunk.scheme_name.lower() for kw in ["stand up", "mudra", "svanidhi"]):
+                    score -= 0.45
+
+        # Old Age Pension guard: do NOT prioritize old age pension unless age eligibility (>= 60) is specifically relevant or stated
+        is_pension = "pension" in chunk.scheme_name.lower() or "old age" in chunk.scheme_name.lower() or "ignoaps" in chunk.scheme_code.lower()
+        if is_pension:
+            if profile.age and profile.age.value and profile.age.value >= 60:
+                score += 0.35
+            else:
+                # If age is unknown or under 60, penalize old age pension so it is not recommended inappropriately
+                score -= 0.30
+
+        # Social Category alignment (SC / ST / OBC)
+        if profile.social_category and profile.social_category.value:
+            cat = str(profile.social_category.value).lower()
+            if cat in content_lower or (cat == "sc" and "scheduled caste" in content_lower) or (cat == "st" and "scheduled tribe" in content_lower):
+                score += 0.45
+            if "scholarship" in content_lower or "education" in category_lower:
+                score += 0.30
 
         # State match (National / Central or specific State)
         if profile.state and profile.state.value:
@@ -66,11 +90,11 @@ class EvidenceReranker:
             land_val = getattr(profile.land_holding.value, "value", None)
             if land_val is not None:
                 if any(term in content_lower for term in ["land", "acre", "hectare", "small and marginal", "smf"]):
-                    score += 0.2
+                    score += 0.25
 
         # Income match
         if profile.annual_income and profile.annual_income.value:
             if any(term in content_lower for term in ["income", "annual", "bpl", "lakh"]):
                 score += 0.1
 
-        return min(1.0, score)
+        return max(-0.5, min(1.0, score))

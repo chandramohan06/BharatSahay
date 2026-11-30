@@ -19,6 +19,7 @@ import {
   UserCheck,
   Building2,
   Filter,
+  ArrowRight,
 } from 'lucide-react';
 
 const EXAMPLE_QUERIES = [
@@ -409,47 +410,71 @@ export const SearchPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Extracted Profile Breakdown */}
+          {/* Extracted Profile Breakdown & Missing Information / Follow-up */}
           {queryResponse.queryUnderstanding && (
-            <Card className="p-4 bg-slate-50/70 border-slate-200 rounded-2xl">
-              <div className="flex items-center space-x-2 mb-2">
-                <UserCheck className="w-4 h-4 text-blue-600" />
-                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Extracted Citizen Attributes (User-Stated Only):
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {queryResponse.queryUnderstanding.profile.state?.value && (
-                  <Badge variant="blue">
-                    State: {queryResponse.queryUnderstanding.profile.state.value}
-                    <span className="ml-1 text-[10px] text-blue-500">[User-Stated]</span>
-                  </Badge>
-                )}
-                {queryResponse.queryUnderstanding.profile.occupation?.value && (
-                  <Badge variant="purple">
-                    Occupation: {queryResponse.queryUnderstanding.profile.occupation.value}
-                    <span className="ml-1 text-[10px] text-purple-400">[User-Stated]</span>
-                  </Badge>
-                )}
-                {queryResponse.queryUnderstanding.profile.landHolding?.value && (
-                  <Badge variant="green">
-                    Land: {queryResponse.queryUnderstanding.profile.landHolding.value.value} {queryResponse.queryUnderstanding.profile.landHolding.value.unit}
-                    <span className="ml-1 text-[10px] text-emerald-500">[User-Stated]</span>
-                  </Badge>
-                )}
-                {queryResponse.queryUnderstanding.profile.annualIncome?.value && (
-                  <Badge variant="amber">
-                    Income: ₹{queryResponse.queryUnderstanding.profile.annualIncome.value.toLocaleString()}
-                    <span className="ml-1 text-[10px] text-amber-600">[User-Stated]</span>
-                  </Badge>
-                )}
-                {queryResponse.queryUnderstanding.profile.socialCategory?.value && (
-                  <Badge variant="slate">
-                    Category: {queryResponse.queryUnderstanding.profile.socialCategory.value}
-                  </Badge>
-                )}
-              </div>
-            </Card>
+            <div className="space-y-3">
+              <Card className="p-4 bg-slate-50/70 border-slate-200 rounded-2xl">
+                <div className="flex items-center space-x-2 mb-2">
+                  <UserCheck className="w-4 h-4 text-blue-600" />
+                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    {isHi ? 'पहचाने गए नागरिक विवरण (Citizen Profile Attributes):' : 'Extracted Citizen Attributes (User-Stated Only):'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {queryResponse.queryUnderstanding.profile.state?.value && (
+                    <Badge variant="blue">
+                      State: {queryResponse.queryUnderstanding.profile.state.value}
+                      <span className="ml-1 text-[10px] text-blue-500">[User-Stated]</span>
+                    </Badge>
+                  )}
+                  {queryResponse.queryUnderstanding.profile.occupation?.value && (
+                    <Badge variant="purple">
+                      Occupation: {queryResponse.queryUnderstanding.profile.occupation.value}
+                      <span className="ml-1 text-[10px] text-purple-400">[User-Stated]</span>
+                    </Badge>
+                  )}
+                  {queryResponse.queryUnderstanding.profile.landHolding?.value && (
+                    <Badge variant="green">
+                      Land: {queryResponse.queryUnderstanding.profile.landHolding.value.value} {queryResponse.queryUnderstanding.profile.landHolding.value.unit}
+                      <span className="ml-1 text-[10px] text-emerald-500">[User-Stated]</span>
+                    </Badge>
+                  )}
+                  {queryResponse.queryUnderstanding.profile.annualIncome?.value && (
+                    <Badge variant="amber">
+                      Income: ₹{queryResponse.queryUnderstanding.profile.annualIncome.value.toLocaleString()}
+                      <span className="ml-1 text-[10px] text-amber-600">[User-Stated]</span>
+                    </Badge>
+                  )}
+                  {queryResponse.queryUnderstanding.profile.socialCategory?.value && (
+                    <Badge variant="slate">
+                      Category: {queryResponse.queryUnderstanding.profile.socialCategory.value}
+                    </Badge>
+                  )}
+                </div>
+              </Card>
+
+              {/* Missing Eligibility Information & Follow-Up Guidance */}
+              {queryResponse.missingInformation && queryResponse.missingInformation.length > 0 && (
+                <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200/90 text-xs text-amber-950 space-y-2">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900">
+                    <Info className="w-4 h-4 text-amber-700 shrink-0" />
+                    <span>{isHi ? 'सटीक पात्रता के लिए अतिरिक्त विवरण:' : 'Missing Information to Fully Confirm Eligibility:'}</span>
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1 text-amber-900/90">
+                    {queryResponse.missingInformation.map((info, idx) => (
+                      <li key={idx}>
+                        <span className="font-medium">{info}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-[11px] text-amber-800 pt-1 border-t border-amber-200/60 font-medium">
+                    {isHi
+                      ? 'सुझाव: अपनी खोज में उम्र, श्रेणी (General/OBC/SC/ST) या सटीक आय जोड़कर दोबारा खोजें।'
+                      : 'Tip: Refine your query by specifying exact age, category (General/OBC/SC/ST), or family income to see exact benefits.'}
+                  </p>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Grounded Answer Card */}
@@ -462,8 +487,76 @@ export const SearchPage: React.FC = () => {
               <span className="text-xs text-slate-500">Official Government Evidence Base</span>
             </div>
 
-            <div className="prose prose-slate max-w-none text-slate-800 leading-relaxed space-y-4 whitespace-pre-wrap text-sm sm:text-base">
-              {queryResponse.answer}
+            {/* Formatted Grounded Guidance Text */}
+            <div className="space-y-4 text-sm sm:text-base text-slate-800 leading-relaxed">
+              {queryResponse.answer.split('\n\n').map((paragraph, pIdx) => {
+                const trimmed = paragraph.trim();
+                if (!trimmed) return null;
+
+                // Check for bullet list lines
+                if (trimmed.includes('\n- ') || trimmed.startsWith('- ')) {
+                  const lines = trimmed.split('\n');
+                  return (
+                    <div key={pIdx} className="space-y-2">
+                      {lines.map((line, lIdx) => {
+                        const lTrimmed = line.trim();
+                        if (lTrimmed.startsWith('- ')) {
+                          const content = lTrimmed.slice(2);
+                          // Render bold **text**
+                          const parts = content.split(/(\*\*[^*]+\*\*)/g);
+                          return (
+                            <div key={lIdx} className="flex items-start gap-2 pl-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 mt-2 shrink-0" />
+                              <span className="text-slate-700">
+                                {parts.map((part, partIdx) =>
+                                  part.startsWith('**') && part.endsWith('**') ? (
+                                    <strong key={partIdx} className="font-bold text-slate-900">
+                                      {part.slice(2, -2)}
+                                    </strong>
+                                  ) : (
+                                    part
+                                  )
+                                )}
+                              </span>
+                            </div>
+                          );
+                        } else {
+                          const parts = lTrimmed.split(/(\*\*[^*]+\*\*)/g);
+                          return (
+                            <p key={lIdx} className="font-semibold text-slate-900">
+                              {parts.map((part, partIdx) =>
+                                part.startsWith('**') && part.endsWith('**') ? (
+                                  <strong key={partIdx} className="font-bold text-slate-950">
+                                    {part.slice(2, -2)}
+                                  </strong>
+                                ) : (
+                                  part
+                                )
+                              )}
+                            </p>
+                          );
+                        }
+                      })}
+                    </div>
+                  );
+                }
+
+                // Regular paragraph with bold support
+                const parts = trimmed.split(/(\*\*[^*]+\*\*)/g);
+                return (
+                  <p key={pIdx} className="text-slate-700 leading-relaxed">
+                    {parts.map((part, partIdx) =>
+                      part.startsWith('**') && part.endsWith('**') ? (
+                        <strong key={partIdx} className="font-bold text-slate-950">
+                          {part.slice(2, -2)}
+                        </strong>
+                      ) : (
+                        part
+                      )
+                    )}
+                  </p>
+                );
+              })}
             </div>
 
             {/* Official Disclaimer */}
@@ -533,52 +626,71 @@ export const SearchPage: React.FC = () => {
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {queryResponse.matchedSchemes.map((scheme) => (
                   <Card
                     key={scheme.schemeId}
-                    className="flex flex-col justify-between p-5 border-slate-200 hover:border-blue-400 hover:shadow-md transition-all rounded-2xl"
+                    className="flex flex-col justify-between p-6 border-slate-200 hover:border-blue-400 hover:shadow-lg transition-all rounded-3xl bg-white"
                   >
-                    <div className="space-y-3">
+                    <div className="space-y-3.5">
                       <div className="flex items-start justify-between gap-2">
-                        <Badge variant="blue" className="text-[10px]">
-                          {scheme.schemeCode}
-                        </Badge>
-                        <Badge variant="slate" className="text-[10px]">
+                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
                           {scheme.category}
-                        </Badge>
+                        </span>
+                        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          {Math.round(scheme.relevanceScore * 100)}% Match
+                        </span>
                       </div>
 
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900 line-clamp-2">{scheme.schemeName}</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">{scheme.ministry}</p>
+                        <h4 className="text-base font-bold text-slate-900 leading-snug">{scheme.schemeName}</h4>
+                        <p className="text-xs text-slate-500 font-medium mt-1 flex items-center gap-1">
+                          <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span className="truncate">{scheme.ministry}</span>
+                        </p>
                       </div>
 
-                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-700 leading-relaxed">
+                        <span className="font-bold text-slate-900 block mb-1">
+                          {isHi ? 'पात्रता एवं लाभ:' : 'Eligibility & Benefit:'}
+                        </span>
                         {scheme.summary}
-                      </p>
+                      </div>
                     </div>
 
-                    <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
+                    <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => openSchemeModalByCode(scheme.schemeCode || scheme.schemeId)}
-                        className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                        className="text-xs font-bold text-slate-700 hover:text-blue-600 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-50"
                       >
-                        View Details
+                        {isHi ? 'पूर्ण विवरण देखें' : 'View Full Details'}
                       </button>
 
-                      {scheme.officialUrl && (
-                        <a
-                          href={scheme.officialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center text-xs font-semibold text-slate-600 hover:text-blue-800"
+                      <div className="flex items-center gap-2">
+                        {scheme.officialUrl && (
+                          <a
+                            href={scheme.officialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-100 transition-all"
+                          >
+                            <span>{isHi ? 'पोर्टल' : 'Portal'}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() =>
+                            navigate(`/eligibility?scheme=${encodeURIComponent(scheme.schemeCode || scheme.schemeId)}`)
+                          }
+                          className="text-xs py-1.5 px-3 font-semibold bg-blue-600 hover:bg-blue-700"
                         >
-                          <span>Portal</span>
-                          <ExternalLink className="w-3.5 h-3.5 ml-1" />
-                        </a>
-                      )}
+                          <span>{isHi ? 'जांचें' : 'Check'}</span>
+                          <ArrowRight className="w-3 h-3 ml-1" />
+                        </Button>
+                      </div>
                     </div>
                   </Card>
                 ))}

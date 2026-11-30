@@ -289,7 +289,19 @@ export const SchemeDetailsModal: React.FC<SchemeDetailsModalProps> = ({ scheme, 
             {isHi ? 'बंद करें' : 'Close'}
           </Button>
 
-          <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+            {version?.officialSources?.[0]?.sourceUrl && (
+              <a
+                href={version.officialSources[0].sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-blue-600 transition-all shadow-xs"
+              >
+                <span>{isHi ? 'आधिकारिक पोर्टल पर आवेदन करें' : 'Apply on Official Portal'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+
             <Button
               variant="outline"
               size="sm"

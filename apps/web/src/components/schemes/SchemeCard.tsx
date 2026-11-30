@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   ArrowRight,
   Sparkles,
+  ExternalLink,
+  Calendar,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -42,6 +44,13 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
     border: 'border-blue-200',
   };
 
+  const officialSourceUrl = scheme.currentVersion?.officialSources?.[0]?.sourceUrl;
+  const verifiedDate = scheme.currentVersion?.approvedAt
+    ? new Date(scheme.currentVersion.approvedAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+    : scheme.publishedAt
+    ? new Date(scheme.publishedAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+    : '2026';
+
   return (
     <article className="group bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-blue-300 transition-all duration-300 flex flex-col justify-between overflow-hidden">
       {/* Top Header */}
@@ -66,7 +75,7 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
         </div>
 
         <div>
-          <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2 leading-snug">
+          <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
             {scheme.name}
           </h3>
           <p className="text-xs text-slate-500 font-medium mt-1 flex items-center gap-1">
@@ -75,22 +84,41 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
           </p>
         </div>
 
-        <p className="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed">
+        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
           {scheme.description}
         </p>
       </div>
 
       {/* Verified Benefit Highlight Banner */}
-      <div className="mx-6 mb-4 p-3 bg-gradient-to-r from-emerald-50/80 to-blue-50/50 rounded-xl border border-emerald-100 flex items-start gap-2 text-xs">
+      <div className="mx-6 mb-3 p-3 bg-gradient-to-r from-emerald-50/80 to-blue-50/50 rounded-xl border border-emerald-100 flex items-start gap-2 text-xs">
         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
         <div>
           <span className="font-bold text-emerald-950 block">
             {isHi ? 'प्रमाणित लाभ:' : 'Verified Benefit:'}
           </span>
-          <span className="text-slate-700 leading-tight block mt-0.5 line-clamp-2">
+          <span className="text-slate-700 leading-tight block mt-0.5">
             {scheme.benefitSummary}
           </span>
         </div>
+      </div>
+
+      {/* Official Verification Meta */}
+      <div className="mx-6 mb-3 flex items-center justify-between text-[11px] text-slate-500">
+        <span className="inline-flex items-center gap-1">
+          <Calendar className="w-3 h-3 text-slate-400" />
+          <span>{isHi ? `सत्यापित: ${verifiedDate}` : `Verified: ${verifiedDate}`}</span>
+        </span>
+        {officialSourceUrl && (
+          <a
+            href={officialSourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium hover:underline"
+          >
+            <span>{isHi ? 'आधिकारिक पोर्टल' : 'Official Portal'}</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        )}
       </div>
 
       {/* Card Action Footer */}
@@ -103,19 +131,32 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
           {isHi ? 'विवरण देखें' : 'View Details'}
         </button>
 
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={() =>
-            onCheckEligibility
-              ? onCheckEligibility(scheme)
-              : onViewDetails(scheme)
-          }
-          className="bg-blue-600 hover:bg-blue-700 text-xs py-1.5 px-3.5 font-semibold shadow-xs"
-        >
-          <span>{isHi ? 'पात्रता जांचें' : 'Check Eligibility'}</span>
-          <ArrowRight className="w-3 h-3 ml-1" />
-        </Button>
+        <div className="flex items-center gap-2">
+          {officialSourceUrl && (
+            <a
+              href={officialSourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-blue-600 transition-all"
+            >
+              <span>{isHi ? 'आवेदन करें' : 'Apply'}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() =>
+              onCheckEligibility
+                ? onCheckEligibility(scheme)
+                : onViewDetails(scheme)
+            }
+            className="bg-blue-600 hover:bg-blue-700 text-xs py-1.5 px-3.5 font-semibold shadow-xs"
+          >
+            <span>{isHi ? 'पात्रता जांचें' : 'Check Eligibility'}</span>
+            <ArrowRight className="w-3 h-3 ml-1" />
+          </Button>
+        </div>
       </div>
     </article>
   );

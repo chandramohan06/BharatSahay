@@ -33,7 +33,7 @@ services:
   - type: web
     name: bharatsahay-web
     runtime: static
-    buildCommand: npm ci && npm run build --workspace=apps/web
+    buildCommand: npm ci && npm run build:packages && npm run build --workspace=apps/web
     staticPublishPath: apps/web/dist
     routes:
       - type: rewrite

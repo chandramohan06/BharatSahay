@@ -9,7 +9,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (fullName: string, email: string, password: string, role?: UserRole) => Promise<void>;
+  register: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -17,40 +17,72 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<IUser | null>(() => {
-    const saved = localStorage.getItem(USER_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem(USER_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
+
   const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem(TOKEN_STORAGE_KEY);
+    try {
+      return localStorage.getItem(TOKEN_STORAGE_KEY);
+    } catch {
+      return null;
+    }
   });
+
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    let isMounted = true;
+
     const verifyAuth = async () => {
       if (token) {
         try {
           const res = await ApiService.get<IUser>('/auth/me');
-          if (res.success && res.data) {
-            setUser(res.data);
-            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.data));
-          } else {
-            logout();
+          if (isMounted) {
+            if (res.success && res.data) {
+              setUser(res.data);
+              localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.data));
+            } else {
+              // Token is invalid or expired
+              logout();
+            }
           }
         } catch (_error) {
-          logout();
+          if (isMounted) {
+            logout();
+          }
+        }
+      } else {
+        if (isMounted) {
+          setUser(null);
         }
       }
-      setIsLoading(false);
+
+      if (isMounted) {
+        setIsLoading(false);
+      }
     };
 
     verifyAuth();
+
+    return () => {
+      isMounted = false;
+    };
   }, [token]);
 
   const setAuthData = (data: IAuthResponse) => {
     setUser(data.user);
     setToken(data.token);
-    localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+    try {
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+    } catch {
+      // Storage unavailable fallback
+    }
   };
 
   const login = async (email: string, password: string) => {
@@ -61,12 +93,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthData(response.data);
   };
 
-  const register = async (fullName: string, email: string, password: string, role?: UserRole) => {
+  const register = async (fullName: string, email: string, password: string) => {
     const response = await ApiService.post<IAuthResponse>('/auth/register', {
       fullName,
       email,
       password,
-      role: role || UserRole.CITIZEN,
+      role: UserRole.CITIZEN,
     });
     if (!response.success || !response.data) {
       throw new Error(response.error?.message || 'Registration failed');
@@ -77,8 +109,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
+    try {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+    } catch {
+      // Storage unavailable
+    }
   };
 
   return (

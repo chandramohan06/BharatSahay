@@ -6,18 +6,23 @@ import publicSchemeRoutes from './publicScheme.routes';
 import aiRoutes from './ai.routes';
 import eligibilityRoutes from './eligibility.routes';
 import documentRoutes from './document.routes';
+import { authenticateJwt } from '../middleware/auth';
 import { NotFoundError } from '../errors/AppError';
 
 const router = Router();
 
+// Intentionally public health and auth routes
 router.use('/', healthRoutes);
 router.use('/auth', authRoutes);
-router.use('/admin', adminRoutes);
-router.use('/schemes', publicSchemeRoutes);
-router.use('/ai', aiRoutes);
-router.use('/eligibility', eligibilityRoutes);
-router.use('/documents', documentRoutes);
 
+// Protected routes (Admin requires authenticateJwt + ADMIN role)
+router.use('/admin', adminRoutes);
+
+// Protected application data routes (require authenticated citizen session)
+router.use('/schemes', authenticateJwt, publicSchemeRoutes);
+router.use('/ai', aiRoutes); // Contains public /health and protected /search, /query
+router.use('/eligibility', authenticateJwt, eligibilityRoutes);
+router.use('/documents', documentRoutes); // Contains authenticateJwt internally
 
 // Catch-all 404 handler for undefined API routes
 router.use('*', (_req, _res, next) => {

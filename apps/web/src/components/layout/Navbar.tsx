@@ -29,7 +29,7 @@ export const Navbar: React.FC = () => {
   const handleLogout = () => {
     logout();
     setMobileMenuOpen(false);
-    navigate('/');
+    navigate('/login', { replace: true });
   };
 
   const isActive = (path: string) => {

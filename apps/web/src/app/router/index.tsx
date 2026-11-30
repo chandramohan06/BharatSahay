@@ -1,9 +1,10 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Layout } from '../../components/layout/Layout';
 import { HomePage } from '../../pages/HomePage';
 import { LoginPage } from '../../pages/LoginPage';
 import { RegisterPage } from '../../pages/RegisterPage';
+import { ForgotPasswordPage } from '../../pages/ForgotPasswordPage';
 import { DashboardPage } from '../../pages/DashboardPage';
 import { AdminPage } from '../../pages/AdminPage';
 import { SearchPage } from '../../pages/SearchPage';
@@ -12,26 +13,53 @@ import { DocumentsPage } from '../../pages/DocumentsPage';
 import { useAuth } from '../providers/AuthProvider';
 import { UserRole } from '@bharatsahay/shared';
 
-const ProtectedRoute: React.FC<{ children: React.ReactElement; requiredRole?: UserRole }> = ({
+// Guard for protected routes: redirects unauthenticated visitors to /login
+export const ProtectedRoute: React.FC<{ children: React.ReactElement; requiredRole?: UserRole }> = ({
   children,
   requiredRole,
 }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
-      <div className="min-h-[50vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F8FF]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#2457E6] mx-auto"></div>
+          <p className="mt-4 text-sm font-semibold text-slate-600">Verifying session...</p>
+        </div>
       </div>
     );
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    // Preserve intended destination in location state
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (requiredRole && user?.role !== requiredRole) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+};
+
+// Guard for auth-only pages: redirects authenticated users to /
+export const PublicOnlyRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F8FF]">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#2457E6] mx-auto"></div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    const from = (location.state as any)?.from?.pathname || '/';
+    return <Navigate to={from} replace />;
   }
 
   return children;
@@ -40,42 +68,100 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement; requiredRole?: Us
 export const AppRouter: React.FC = () => {
   return (
     <BrowserRouter>
-      <Layout>
-        <Routes>
-          {/* Public Citizen Discovery Routes (No Login Required) */}
-          <Route path="/" element={<HomePage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/eligibility" element={<EligibilityPage />} />
-          <Route path="/documents" element={<DocumentsPage />} />
+      <Routes>
+        {/* Public Authentication Routes — standalone premium full-page experience */}
+        <Route
+          path="/login"
+          element={
+            <PublicOnlyRoute>
+              <LoginPage />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <PublicOnlyRoute>
+              <RegisterPage />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <PublicOnlyRoute>
+              <ForgotPasswordPage />
+            </PublicOnlyRoute>
+          }
+        />
 
-          {/* Authentication Routes */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-
-          {/* Protected Citizen Account Features (Login Required) */}
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
+        {/* Protected Application Routes — wrapped with Layout (Navbar + Footer) */}
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <HomePage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/search"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <SearchPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/eligibility"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <EligibilityPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/documents"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <DocumentsPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <Layout>
                 <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
 
-          {/* Protected Administrative Features (ADMIN Role Required) */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute requiredRole={UserRole.ADMIN}>
+        {/* Protected Administrative Route (ADMIN Role Required) */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute requiredRole={UserRole.ADMIN}>
+              <Layout>
                 <AdminPage />
-              </ProtectedRoute>
-            }
-          />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
 
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Layout>
+        {/* Fallback Catch-all: unauthenticated -> /login, authenticated -> / */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
     </BrowserRouter>
   );
 };

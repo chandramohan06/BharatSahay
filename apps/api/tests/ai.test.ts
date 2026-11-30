@@ -1,12 +1,22 @@
 import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../src/app';
+import { authService } from '../src/services/auth.service';
+import { UserRole } from '@bharatsahay/shared';
 
 describe('Phase 3 — AI Search & RAG Endpoints (/api/v1/ai)', () => {
+  let citizenToken: string;
+
   beforeAll(async () => {
     if (mongoose.connection.readyState === 0) {
       await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/bharatsahay');
     }
+
+    citizenToken = authService.generateToken({
+      id: new mongoose.Types.ObjectId().toString(),
+      email: 'citizen_ai_tester@example.com',
+      role: UserRole.CITIZEN,
+    });
   });
 
   afterAll(async () => {
@@ -16,7 +26,7 @@ describe('Phase 3 — AI Search & RAG Endpoints (/api/v1/ai)', () => {
   });
 
   describe('GET /api/v1/ai/health', () => {
-    it('should return AI gateway health status', async () => {
+    it('should return AI gateway health status without requiring authentication', async () => {
       const res = await request(app).get('/api/v1/ai/health');
 
       expect(res.status).toBe(200);
@@ -27,9 +37,20 @@ describe('Phase 3 — AI Search & RAG Endpoints (/api/v1/ai)', () => {
   });
 
   describe('POST /api/v1/ai/search', () => {
+    it('should reject unauthenticated search request with 401', async () => {
+      const res = await request(app)
+        .post('/api/v1/ai/search')
+        .send({ query: 'farmer agriculture kisan' });
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('AUTHENTICATION_ERROR');
+    });
+
     it('should reject invalid search payload (query too short)', async () => {
       const res = await request(app)
         .post('/api/v1/ai/search')
+        .set('Authorization', `Bearer ${citizenToken}`)
         .send({ query: 'a' });
 
       expect(res.status).toBe(400);
@@ -40,6 +61,7 @@ describe('Phase 3 — AI Search & RAG Endpoints (/api/v1/ai)', () => {
     it('should successfully search schemes with valid query', async () => {
       const res = await request(app)
         .post('/api/v1/ai/search')
+        .set('Authorization', `Bearer ${citizenToken}`)
         .send({
           query: 'farmer agriculture kisan',
           limit: 5
@@ -55,9 +77,19 @@ describe('Phase 3 — AI Search & RAG Endpoints (/api/v1/ai)', () => {
   });
 
   describe('POST /api/v1/ai/query', () => {
+    it('should reject unauthenticated query request with 401', async () => {
+      const res = await request(app)
+        .post('/api/v1/ai/query')
+        .send({ query: 'farmer schemes' });
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
+
     it('should reject empty query with 400', async () => {
       const res = await request(app)
         .post('/api/v1/ai/query')
+        .set('Authorization', `Bearer ${citizenToken}`)
         .send({ query: '' });
 
       expect(res.status).toBe(400);
@@ -67,6 +99,7 @@ describe('Phase 3 — AI Search & RAG Endpoints (/api/v1/ai)', () => {
     it('should answer natural language citizen query with citations and grounding', async () => {
       const res = await request(app)
         .post('/api/v1/ai/query')
+        .set('Authorization', `Bearer ${citizenToken}`)
         .send({
           query: 'Mere father Bihar mein farmer hain aur unke paas 3 acre zameen hai. Koi scheme hai kya?'
         });

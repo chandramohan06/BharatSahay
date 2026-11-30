@@ -346,7 +346,9 @@ describe('Phase 2 — Knowledge Base, Source Provenance & Ingestion Tests', () =
         status: SchemeStatus.DRAFT,
       });
 
-      const res = await request(app).get('/api/v1/schemes');
+      const res = await request(app)
+        .get('/api/v1/schemes')
+        .set('Authorization', `Bearer ${citizenToken}`);
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
 
@@ -368,7 +370,9 @@ describe('Phase 2 — Knowledge Base, Source Provenance & Ingestion Tests', () =
         status: SchemeStatus.DRAFT,
       });
 
-      const res = await request(app).get(`/api/v1/schemes/${draftScheme._id}`);
+      const res = await request(app)
+        .get(`/api/v1/schemes/${draftScheme._id}`)
+        .set('Authorization', `Bearer ${citizenToken}`);
       expect(res.status).toBe(404);
       expect(res.body.success).toBe(false);
     });

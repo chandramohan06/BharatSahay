@@ -182,6 +182,17 @@ export const verifiedSourcesData = [
     language: 'en',
     status: SourceStatus.VERIFIED_OFFICIAL,
   },
+  {
+    sourceId: 'src_scholarships_gov',
+    name: 'National Scholarship Portal',
+    organization: 'Ministry of Social Justice and Empowerment / Ministry of Tribal Affairs',
+    department: 'Department of Higher Education',
+    sourceType: SourceType.OFFICIAL_PORTAL,
+    officialUrl: 'https://scholarships.gov.in',
+    description: 'Central portal for Post-Matric Scholarships for SC, ST and minority students',
+    language: 'en',
+    status: SourceStatus.VERIFIED_OFFICIAL,
+  },
 ];
 
 export const verifiedSchemesData = [
@@ -752,6 +763,72 @@ export const verifiedSchemesData = [
     applicationProcess: [
       'Register at nearest Anganwadi Centre (AWC) or approved health facility.',
       'Submit Form 1-A along with MCP card and Aadhaar details within 730 days of last menstrual period.',
+    ],
+  },
+  {
+    schemeCode: 'SCHEME_POST_MATRIC_SC_ST',
+    name: 'Post-Matric Scholarship for SC/ST College Students',
+    shortName: 'Post-Matric SC/ST Scholarship',
+    description: 'Centrally sponsored scholarship scheme providing financial assistance, tuition fee reimbursement and monthly maintenance allowances to Scheduled Caste (SC) and Scheduled Tribe (ST) students pursuing post-matriculation or higher education in college or universities.',
+    ministry: 'Ministry of Social Justice and Empowerment',
+    department: 'Department of Higher Education',
+    level: SchemeLevel.CENTRAL,
+    category: 'Education & Child Welfare',
+    benefitSummary: 'Full tuition fee reimbursement plus monthly maintenance allowance of up to ₹13,500/year for SC/ST college students.',
+    languages: ['en', 'hi'],
+    sourceId: 'src_scholarships_gov',
+    sourceUrl: 'https://scholarships.gov.in',
+    eligibility: {
+      socialCategory: ['SC', 'ST'],
+      maxIncome: 250000,
+      education: ['Post-Matric', 'Higher Secondary', 'College', 'Undergraduate', 'Postgraduate'],
+      rules: [
+        {
+          ruleId: 'sc_st_social_category',
+          field: 'socialCategory',
+          operator: 'IN',
+          value: ['SC', 'ST'],
+          explanation: 'Applicant must belong to Scheduled Caste (SC) or Scheduled Tribe (ST).',
+          source: {
+            sourceId: 'src_scholarships_gov',
+            sourceUrl: 'https://scholarships.gov.in',
+            section: 'Eligibility Guidelines',
+          },
+        },
+        {
+          ruleId: 'sc_st_income_limit',
+          field: 'annualIncome',
+          operator: 'LESS_THAN_OR_EQUAL',
+          value: 250000,
+          explanation: 'Annual family income from all sources must not exceed ₹2.5 Lakh per annum.',
+          source: {
+            sourceId: 'src_scholarships_gov',
+            sourceUrl: 'https://scholarships.gov.in',
+            section: 'Income Criteria',
+          },
+        },
+      ],
+    },
+    benefits: [
+      {
+        benefitType: BenefitType.FINANCIAL_ASSISTANCE,
+        amount: 13500,
+        frequency: 'ANNUAL',
+        unit: 'INR',
+        description: 'Complete non-refundable mandatory fee reimbursement plus monthly academic maintenance allowance.',
+      },
+    ],
+    requiredDocuments: [
+      { documentName: 'Caste Certificate (SC/ST)', mandatory: true, description: 'Issued by competent revenue authority.' },
+      { documentName: 'Income Certificate', mandatory: true, description: 'Family income certificate not older than 1 year (income <= ₹2.5 lakh).' },
+      { documentName: 'College / Institute Admission Fee Receipt', mandatory: true, description: 'Proof of admission in recognized post-matric course.' },
+      { documentName: 'Aadhaar Card', mandatory: true, description: 'For Aadhaar-seeded direct benefit transfer.' },
+      { documentName: 'Bank Account Passbook', mandatory: true, description: 'Active savings account linked with Aadhaar.' },
+    ],
+    applicationProcess: [
+      'Apply online on the National Scholarship Portal (NSP) at scholarships.gov.in.',
+      'Submit verification of academic institution and district welfare officer.',
+      'Scholarship disbursed directly to student bank account via DBT.',
     ],
   },
 ];

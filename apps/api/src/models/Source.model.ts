@@ -1,5 +1,5 @@
 import { Schema, model, Document } from 'mongoose';
-import { SourceType, SourceStatus } from '@bharatsahay/shared';
+import { SourceType, SourceStatus, VerificationStatus } from '@bharatsahay/shared';
 
 export interface ISourceDocument extends Document {
   sourceId: string;
@@ -12,6 +12,10 @@ export interface ISourceDocument extends Document {
   description?: string;
   language: string;
   status: SourceStatus;
+  sourceAuthority?: string;
+  verificationStatus?: VerificationStatus;
+  lastVerifiedAt?: Date;
+  officialNotificationRef?: string;
   lastCheckedAt?: Date;
   lastSuccessfulFetchAt?: Date;
   createdAt: Date;
@@ -73,6 +77,20 @@ const SourceSchema = new Schema<ISourceDocument>(
       enum: Object.values(SourceStatus),
       default: SourceStatus.DRAFT,
       index: true,
+    },
+    sourceAuthority: {
+      type: String,
+      trim: true,
+    },
+    verificationStatus: {
+      type: String,
+      enum: Object.values(VerificationStatus),
+      default: VerificationStatus.PENDING_VERIFICATION,
+    },
+    lastVerifiedAt: Date,
+    officialNotificationRef: {
+      type: String,
+      trim: true,
     },
     lastCheckedAt: Date,
     lastSuccessfulFetchAt: Date,

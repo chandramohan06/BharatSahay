@@ -1,10 +1,17 @@
 import { Schema, model, Document, Types } from 'mongoose';
 import {
   SchemeVersionStatus,
+  SchemeLevel,
+  VerificationStatus,
   IStructuredEligibility,
   IBenefitItem,
   IRequiredDocumentItem,
   ISourceProvenance,
+  ISchemeDetailsSection,
+  ISchemeBenefitsDetail,
+  ISchemeEligibilityCondition,
+  ISchemeApplicationDetail,
+  ISchemeFaqItem,
 } from '@bharatsahay/shared';
 
 export interface ISchemeVersionDocument extends Document {
@@ -13,11 +20,18 @@ export interface ISchemeVersionDocument extends Document {
   effectiveFrom?: Date;
   effectiveTo?: Date;
   changeSummary?: string;
+  details?: ISchemeDetailsSection;
   eligibility: IStructuredEligibility;
+  eligibilityConditions?: ISchemeEligibilityCondition[];
   benefits: IBenefitItem[];
+  benefitsDetail?: ISchemeBenefitsDetail;
   requiredDocuments: IRequiredDocumentItem[];
   applicationProcess: string[];
+  applicationProcessDetail?: ISchemeApplicationDetail;
+  faqs?: ISchemeFaqItem[];
   officialSources: ISourceProvenance[];
+  lastVerifiedAt?: Date;
+  verificationStatus?: VerificationStatus;
   sourceSnapshot?: string;
   createdBy?: Types.ObjectId;
   approvedBy?: Types.ObjectId;
@@ -137,6 +151,14 @@ const SourceProvenanceSchema = new Schema(
   {
     sourceId: { type: String, required: true },
     sourceUrl: { type: String, required: true },
+    sourceName: String,
+    department: String,
+    notificationOrGuideline: String,
+    verificationStatus: {
+      type: String,
+      enum: Object.values(VerificationStatus),
+    },
+    verifiedAt: String,
     documentId: String,
     documentTitle: String,
     pageNumber: Number,
@@ -145,6 +167,75 @@ const SourceProvenanceSchema = new Schema(
     effectiveDate: String,
     retrievedAt: { type: String, required: true },
     contentHash: String,
+  },
+  { _id: false }
+);
+
+const SchemeDetailsSectionSchema = new Schema(
+  {
+    introduction: String,
+    whyIntroduced: String,
+    objectives: [String],
+    background: String,
+    launchDate: String,
+    implementingMinistry: String,
+    implementingDepartment: String,
+    classification: {
+      type: String,
+      enum: Object.values(SchemeLevel),
+    },
+    applicableGeography: String,
+    targetBeneficiaries: [String],
+    importantConditions: [String],
+  },
+  { _id: false }
+);
+
+const SchemeBenefitsDetailSchema = new Schema(
+  {
+    financialBenefits: [String],
+    nonFinancialBenefits: [String],
+    paymentMethod: String,
+    duration: String,
+    limitsAndExceptions: [String],
+  },
+  { _id: false }
+);
+
+const SchemeEligibilityConditionSchema = new Schema(
+  {
+    criterion: String,
+    requirement: String,
+    notes: String,
+  },
+  { _id: false }
+);
+
+const SchemeApplicationDetailSchema = new Schema(
+  {
+    officialPortalUrl: String,
+    registrationProcess: [String],
+    onlineSteps: [String],
+    offlineSteps: [String],
+    verificationProcedure: String,
+    applicationTracking: String,
+    renewalInstructions: String,
+    supportChannels: {
+      helpline: String,
+      email: String,
+      grievanceUrl: String,
+    },
+  },
+  { _id: false }
+);
+
+const SchemeFaqItemSchema = new Schema(
+  {
+    question: { type: String, required: true },
+    answer: { type: String, required: true },
+    questionHi: String,
+    answerHi: String,
+    sourceReference: String,
   },
   { _id: false }
 );
@@ -164,19 +255,29 @@ const SchemeVersionSchema = new Schema<ISchemeVersionDocument>(
     effectiveFrom: Date,
     effectiveTo: Date,
     changeSummary: String,
+    details: SchemeDetailsSectionSchema,
     eligibility: {
       type: StructuredEligibilitySchema,
       default: {},
     },
+    eligibilityConditions: [SchemeEligibilityConditionSchema],
     benefits: [BenefitItemSchema],
+    benefitsDetail: SchemeBenefitsDetailSchema,
     requiredDocuments: [RequiredDocumentItemSchema],
     applicationProcess: [String],
+    applicationProcessDetail: SchemeApplicationDetailSchema,
+    faqs: [SchemeFaqItemSchema],
     officialSources: {
       type: [SourceProvenanceSchema],
       validate: [
         (val: unknown[]) => val.length > 0,
         'Scheme version must have at least one verified official source provenance',
       ],
+    },
+    lastVerifiedAt: Date,
+    verificationStatus: {
+      type: String,
+      enum: Object.values(VerificationStatus),
     },
     sourceSnapshot: String,
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

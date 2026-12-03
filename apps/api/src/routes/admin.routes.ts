@@ -6,6 +6,10 @@ import * as adminSchemeController from '../controllers/adminScheme.controller';
 import * as adminDocumentController from '../controllers/adminDocument.controller';
 import * as adminIngestionController from '../controllers/adminIngestion.controller';
 import * as adminAuditController from '../controllers/adminAudit.controller';
+import {
+  getAdminSchemeFeedback,
+  updateFeedbackReview,
+} from '../controllers/schemeFeedback.controller';
 
 const router = Router();
 
@@ -45,5 +49,9 @@ router.get('/ingestion/jobs/:id', adminIngestionController.getIngestionJobById);
 
 // Audit Logs API
 router.get('/audit-logs', adminAuditController.getAuditLogs);
+
+// Citizen Feedback Review APIs (Strictly ADMIN only)
+router.get('/feedback', getAdminSchemeFeedback);
+router.patch('/feedback/:feedbackId', updateFeedbackReview);
 
 export default router;

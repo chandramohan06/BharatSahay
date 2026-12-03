@@ -8,6 +8,10 @@ import {
   SchemeVersionStatus,
   IngestionJobType,
   BenefitType,
+  SchemeActivityStatus,
+  VerificationStatus,
+  FeedbackCategory,
+  FeedbackReviewStatus,
 } from '@bharatsahay/shared';
 
 export const registerSchema = z.object({
@@ -145,6 +149,11 @@ export const requiredDocumentItemSchema = z.object({
 export const sourceProvenanceSchema = z.object({
   sourceId: z.string().min(1, 'Source ID is required'),
   sourceUrl: z.string().url('Source URL must be valid'),
+  sourceName: z.string().optional(),
+  department: z.string().optional(),
+  notificationOrGuideline: z.string().optional(),
+  verificationStatus: z.nativeEnum(VerificationStatus).optional(),
+  verifiedAt: z.string().optional(),
   documentId: z.string().optional(),
   documentTitle: z.string().optional(),
   pageNumber: z.number().optional(),
@@ -155,6 +164,73 @@ export const sourceProvenanceSchema = z.object({
   contentHash: z.string().optional(),
 });
 
+// Phase 2 Structured Content Schemas
+export const schemeDetailsSectionSchema = z.object({
+  introduction: z.string().min(20),
+  whyIntroduced: z.string().min(10),
+  objectives: z.array(z.string()).min(1),
+  background: z.string().min(10),
+  launchDate: z.string().nullable().optional(),
+  implementingMinistry: z.string().min(2),
+  implementingDepartment: z.string().optional(),
+  classification: z.nativeEnum(SchemeLevel),
+  applicableGeography: z.string().min(2),
+  targetBeneficiaries: z.array(z.string()).min(1),
+  importantConditions: z.array(z.string()).default([]),
+});
+
+export const schemeBenefitsDetailSchema = z.object({
+  financialBenefits: z.array(z.string()).optional(),
+  nonFinancialBenefits: z.array(z.string()).optional(),
+  paymentMethod: z.string().optional(),
+  duration: z.string().optional(),
+  limitsAndExceptions: z.array(z.string()).optional(),
+});
+
+export const schemeEligibilityConditionSchema = z.object({
+  criterion: z.string().min(2),
+  requirement: z.string().min(2),
+  notes: z.string().optional(),
+});
+
+export const schemeApplicationDetailSchema = z.object({
+  officialPortalUrl: z.string().url().optional(),
+  registrationProcess: z.array(z.string()).optional(),
+  onlineSteps: z.array(z.string()).optional(),
+  offlineSteps: z.array(z.string()).optional(),
+  verificationProcedure: z.string().optional(),
+  applicationTracking: z.string().optional(),
+  renewalInstructions: z.string().optional(),
+  supportChannels: z
+    .object({
+      helpline: z.string().optional(),
+      email: z.string().optional(),
+      grievanceUrl: z.string().optional(),
+    })
+    .optional(),
+});
+
+export const schemeFaqItemSchema = z.object({
+  question: z.string().min(5),
+  answer: z.string().min(10),
+  questionHi: z.string().optional(),
+  answerHi: z.string().optional(),
+  sourceReference: z.string().optional(),
+});
+
+export const schemeTranslationSchema = z.object({
+  name: z.string().min(2),
+  shortName: z.string().optional(),
+  description: z.string().min(10),
+  benefitSummary: z.string().min(5),
+  details: schemeDetailsSectionSchema.partial().optional(),
+  benefitsSummary: z.array(z.string()).optional(),
+  eligibilitySummary: z.array(z.string()).optional(),
+  applicationSteps: z.array(z.string()).optional(),
+  requiredDocumentsSummary: z.array(z.string()).optional(),
+  faqs: z.array(z.object({ question: z.string(), answer: z.string() })).optional(),
+});
+
 // Scheme Version Schemas
 export const createSchemeVersionSchema = z.object({
   schemeId: z.string().min(1, 'Scheme ID is required'),
@@ -162,11 +238,18 @@ export const createSchemeVersionSchema = z.object({
   effectiveFrom: z.string().optional(),
   effectiveTo: z.string().optional(),
   changeSummary: z.string().optional(),
+  details: schemeDetailsSectionSchema.optional(),
   eligibility: structuredEligibilitySchema,
+  eligibilityConditions: z.array(schemeEligibilityConditionSchema).optional(),
   benefits: z.array(benefitItemSchema).default([]),
+  benefitsDetail: schemeBenefitsDetailSchema.optional(),
   requiredDocuments: z.array(requiredDocumentItemSchema).default([]),
   applicationProcess: z.array(z.string()).default([]),
+  applicationProcessDetail: schemeApplicationDetailSchema.optional(),
+  faqs: z.array(schemeFaqItemSchema).optional(),
   officialSources: z.array(sourceProvenanceSchema).min(1, 'At least one official source reference is required'),
+  lastVerifiedAt: z.string().optional(),
+  verificationStatus: z.nativeEnum(VerificationStatus).optional(),
   sourceSnapshot: z.string().optional(),
 });
 
@@ -177,20 +260,25 @@ export const createSchemeSchema = z.object({
   schemeCode: z
     .string()
     .min(3, 'Scheme code must be at least 3 characters')
-    .max(50)
+    .max(64)
     .regex(/^[A-Z0-9_-]+$/, 'Scheme code must contain uppercase letters, numbers, hyphens, or underscores'),
   name: z.string().min(3, 'Scheme name is required').max(200),
-  shortName: z.string().max(50).optional(),
-  description: z.string().min(10, 'Description must be at least 10 characters').max(2000),
-  ministry: z.string().min(2, 'Ministry is required').max(150),
-  department: z.string().max(150).optional(),
+  shortName: z.string().max(80).optional(),
+  description: z.string().min(10, 'Description must be at least 10 characters').max(4000),
+  ministry: z.string().min(2, 'Ministry is required').max(200),
+  department: z.string().max(200).optional(),
   level: z.nativeEnum(SchemeLevel),
   state: z.string().max(100).optional(),
+  applicableGeography: z.string().max(200).optional(),
   category: z.string().min(2, 'Category is required').max(100),
   subCategory: z.string().max(100).optional(),
-  benefitSummary: z.string().min(5, 'Benefit summary is required').max(500),
+  benefitSummary: z.string().min(5, 'Benefit summary is required').max(1000),
   status: z.nativeEnum(SchemeStatus).optional().default(SchemeStatus.DRAFT),
+  schemeActivityStatus: z.nativeEnum(SchemeActivityStatus).optional().default(SchemeActivityStatus.ACTIVE),
+  verificationStatus: z.nativeEnum(VerificationStatus).optional().default(VerificationStatus.VERIFIED),
+  lastVerifiedAt: z.string().optional(),
   languages: z.array(z.string()).default(['en']),
+  translations: z.object({ hi: schemeTranslationSchema.optional() }).optional(),
   officialSourceIds: z.array(z.string()).default([]),
 });
 
@@ -335,5 +423,21 @@ export type VerifyDocumentFieldsInput = z.infer<typeof verifyDocumentFieldsSchem
 export type RejectDocumentInput = z.infer<typeof rejectDocumentSchema>;
 export type DocumentQueryInput = z.infer<typeof documentQuerySchema>;
 export type ClassifyDocumentInput = z.infer<typeof classifyDocumentSchema>;
+
+// Phase 2 Scheme Feedback Validation Schemas
+export const createSchemeFeedbackSchema = z.object({
+  rating: z.number().int().min(1, 'Rating must be between 1 and 5').max(5, 'Rating must be between 1 and 5'),
+  category: z.nativeEnum(FeedbackCategory),
+  comment: z.string().trim().min(5, 'Please provide at least 5 characters of feedback').max(2000),
+});
+
+export const updateFeedbackReviewSchema = z.object({
+  reviewStatus: z.nativeEnum(FeedbackReviewStatus),
+  adminNotes: z.string().trim().max(1000).optional(),
+});
+
+export type CreateSchemeFeedbackInput = z.infer<typeof createSchemeFeedbackSchema>;
+export type UpdateFeedbackReviewInput = z.infer<typeof updateFeedbackReviewSchema>;
+
 
 

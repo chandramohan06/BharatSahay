@@ -6,7 +6,7 @@ export interface IAuditLogDocument extends Document {
   userEmail?: string;
   role: UserRole;
   action: AuditAction;
-  entityType: 'SCHEME' | 'SCHEME_VERSION' | 'SOURCE' | 'DOCUMENT' | 'INGESTION_JOB';
+  entityType: 'SCHEME' | 'SCHEME_VERSION' | 'SOURCE' | 'DOCUMENT' | 'INGESTION_JOB' | 'SCHEME_FEEDBACK';
   entityId: string;
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;
@@ -39,7 +39,7 @@ const AuditLogSchema = new Schema<IAuditLogDocument>(
     },
     entityType: {
       type: String,
-      enum: ['SCHEME', 'SCHEME_VERSION', 'SOURCE', 'DOCUMENT', 'INGESTION_JOB'],
+      enum: ['SCHEME', 'SCHEME_VERSION', 'SOURCE', 'DOCUMENT', 'INGESTION_JOB', 'SCHEME_FEEDBACK'],
       required: true,
       index: true,
     },

@@ -115,6 +115,8 @@ export const AuditAction = {
   DOCUMENT_DELETED: 'DOCUMENT_DELETED',
   DOCUMENT_EXPIRED: 'DOCUMENT_EXPIRED',
   DOCUMENT_CONFLICT_DETECTED: 'DOCUMENT_CONFLICT_DETECTED',
+  FEEDBACK_SUBMITTED: 'FEEDBACK_SUBMITTED',
+  FEEDBACK_REVIEWED: 'FEEDBACK_REVIEWED',
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
@@ -145,6 +147,43 @@ export interface IAuthResponse {
   token: string;
 }
 
+export const SchemeActivityStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+  CLOSED: 'CLOSED',
+  ARCHIVED: 'ARCHIVED',
+} as const;
+
+export type SchemeActivityStatus = (typeof SchemeActivityStatus)[keyof typeof SchemeActivityStatus];
+
+export const VerificationStatus = {
+  VERIFIED: 'VERIFIED',
+  PENDING_VERIFICATION: 'PENDING_VERIFICATION',
+  UNVERIFIED: 'UNVERIFIED',
+} as const;
+
+export type VerificationStatus = (typeof VerificationStatus)[keyof typeof VerificationStatus];
+
+export const FeedbackCategory = {
+  ACCURACY: 'ACCURACY',
+  ELIGIBILITY: 'ELIGIBILITY',
+  DOCUMENTS: 'DOCUMENTS',
+  APPLICATION: 'APPLICATION',
+  BENEFITS: 'BENEFITS',
+  OTHER: 'OTHER',
+} as const;
+
+export type FeedbackCategory = (typeof FeedbackCategory)[keyof typeof FeedbackCategory];
+
+export const FeedbackReviewStatus = {
+  PENDING: 'PENDING',
+  REVIEWED: 'REVIEWED',
+  RESOLVED: 'RESOLVED',
+  DISMISSED: 'DISMISSED',
+} as const;
+
+export type FeedbackReviewStatus = (typeof FeedbackReviewStatus)[keyof typeof FeedbackReviewStatus];
+
 export interface ISource {
   id: string;
   sourceId: string;
@@ -157,6 +196,10 @@ export interface ISource {
   description?: string;
   language?: string;
   status: SourceStatus;
+  sourceAuthority?: string;
+  verificationStatus?: VerificationStatus;
+  lastVerifiedAt?: string;
+  officialNotificationRef?: string;
   lastCheckedAt?: string;
   lastSuccessfulFetchAt?: string;
   createdAt: string;
@@ -166,6 +209,11 @@ export interface ISource {
 export interface ISourceProvenance {
   sourceId: string;
   sourceUrl: string;
+  sourceName?: string;
+  department?: string;
+  notificationOrGuideline?: string;
+  verificationStatus?: VerificationStatus;
+  verifiedAt?: string;
   documentId?: string;
   documentTitle?: string;
   pageNumber?: number;
@@ -333,6 +381,70 @@ export interface IRequiredDocumentItem {
   sourceReference?: string;
 }
 
+export interface ISchemeDetailsSection {
+  introduction: string;
+  whyIntroduced: string;
+  objectives: string[];
+  background: string;
+  launchDate?: string | null;
+  implementingMinistry: string;
+  implementingDepartment?: string;
+  classification: SchemeLevel;
+  applicableGeography: string;
+  targetBeneficiaries: string[];
+  importantConditions: string[];
+}
+
+export interface ISchemeBenefitsDetail {
+  financialBenefits?: string[];
+  nonFinancialBenefits?: string[];
+  paymentMethod?: string;
+  duration?: string;
+  limitsAndExceptions?: string[];
+}
+
+export interface ISchemeEligibilityCondition {
+  criterion: string;
+  requirement: string;
+  notes?: string;
+}
+
+export interface ISchemeApplicationDetail {
+  officialPortalUrl?: string;
+  registrationProcess?: string[];
+  onlineSteps?: string[];
+  offlineSteps?: string[];
+  verificationProcedure?: string;
+  applicationTracking?: string;
+  renewalInstructions?: string;
+  supportChannels?: {
+    helpline?: string;
+    email?: string;
+    grievanceUrl?: string;
+  };
+}
+
+export interface ISchemeFaqItem {
+  question: string;
+  answer: string;
+  questionHi?: string;
+  answerHi?: string;
+  sourceReference?: string;
+}
+
+export interface ISchemeTranslation {
+  name: string;
+  shortName?: string;
+  description: string;
+  benefitSummary: string;
+  details?: Partial<ISchemeDetailsSection>;
+  benefitsSummary?: string[];
+  eligibilitySummary?: string[];
+  applicationSteps?: string[];
+  requiredDocumentsSummary?: string[];
+  faqs?: { question: string; answer: string }[];
+}
+
 export interface ISchemeVersion {
   id: string;
   schemeId: string;
@@ -340,11 +452,18 @@ export interface ISchemeVersion {
   effectiveFrom?: string;
   effectiveTo?: string;
   changeSummary?: string;
+  details?: ISchemeDetailsSection;
   eligibility: IStructuredEligibility;
+  eligibilityConditions?: ISchemeEligibilityCondition[];
   benefits: IBenefitItem[];
+  benefitsDetail?: ISchemeBenefitsDetail;
   requiredDocuments: IRequiredDocumentItem[];
   applicationProcess: string[];
+  applicationProcessDetail?: ISchemeApplicationDetail;
+  faqs?: ISchemeFaqItem[];
   officialSources: ISourceProvenance[];
+  lastVerifiedAt?: string;
+  verificationStatus?: VerificationStatus;
   sourceSnapshot?: string;
   createdBy?: string;
   approvedBy?: string;
@@ -363,17 +482,38 @@ export interface IScheme {
   department?: string;
   level: SchemeLevel;
   state?: string;
+  applicableGeography?: string;
   category: string;
   subCategory?: string;
   benefitSummary: string;
   status: SchemeStatus;
+  schemeActivityStatus?: SchemeActivityStatus;
+  verificationStatus?: VerificationStatus;
+  lastVerifiedAt?: string;
   languages: string[];
+  translations?: {
+    hi?: ISchemeTranslation;
+  };
   officialSourceIds: string[];
   currentVersionId?: string;
   currentVersion?: ISchemeVersion;
   createdAt: string;
   updatedAt: string;
   publishedAt?: string;
+}
+
+export interface ISchemeFeedback {
+  id: string;
+  schemeId: string;
+  schemeCode: string;
+  userId: string;
+  rating: number;
+  category: FeedbackCategory;
+  comment: string;
+  reviewStatus: FeedbackReviewStatus;
+  adminNotes?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ISchemeDocument {
@@ -428,7 +568,7 @@ export interface IAuditLog {
   userEmail?: string;
   role: UserRole;
   action: AuditAction;
-  entityType: 'SCHEME' | 'SCHEME_VERSION' | 'SOURCE' | 'DOCUMENT' | 'INGESTION_JOB' | 'CITIZEN_DOCUMENT';
+  entityType: 'SCHEME' | 'SCHEME_VERSION' | 'SOURCE' | 'DOCUMENT' | 'INGESTION_JOB' | 'CITIZEN_DOCUMENT' | 'SCHEME_FEEDBACK';
   entityId: string;
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;

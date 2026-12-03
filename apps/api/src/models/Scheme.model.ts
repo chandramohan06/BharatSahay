@@ -1,5 +1,11 @@
 import { Schema, model, Document, Types } from 'mongoose';
-import { SchemeLevel, SchemeStatus } from '@bharatsahay/shared';
+import {
+  SchemeLevel,
+  SchemeStatus,
+  SchemeActivityStatus,
+  VerificationStatus,
+  ISchemeTranslation,
+} from '@bharatsahay/shared';
 
 export interface ISchemeDocument extends Document {
   schemeCode: string;
@@ -10,11 +16,18 @@ export interface ISchemeDocument extends Document {
   department?: string;
   level: SchemeLevel;
   state?: string;
+  applicableGeography?: string;
   category: string;
   subCategory?: string;
   benefitSummary: string;
   status: SchemeStatus;
+  schemeActivityStatus?: SchemeActivityStatus;
+  verificationStatus?: VerificationStatus;
+  lastVerifiedAt?: Date;
   languages: string[];
+  translations?: {
+    hi?: ISchemeTranslation;
+  };
   officialSourceIds: string[];
   currentVersionId?: Types.ObjectId;
   createdAt: Date;
@@ -68,6 +81,10 @@ const SchemeSchema = new Schema<ISchemeDocument>(
       trim: true,
       index: true,
     },
+    applicableGeography: {
+      type: String,
+      trim: true,
+    },
     category: {
       type: String,
       required: [true, 'Category is required'],
@@ -89,9 +106,25 @@ const SchemeSchema = new Schema<ISchemeDocument>(
       default: SchemeStatus.DRAFT,
       index: true,
     },
+    schemeActivityStatus: {
+      type: String,
+      enum: Object.values(SchemeActivityStatus),
+      default: SchemeActivityStatus.ACTIVE,
+      index: true,
+    },
+    verificationStatus: {
+      type: String,
+      enum: Object.values(VerificationStatus),
+      default: VerificationStatus.PENDING_VERIFICATION,
+      index: true,
+    },
+    lastVerifiedAt: Date,
     languages: {
       type: [String],
       default: ['en'],
+    },
+    translations: {
+      type: Schema.Types.Mixed,
     },
     officialSourceIds: [
       {

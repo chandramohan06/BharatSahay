@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { Types } from 'mongoose';
 import { schemeQuerySchema } from '@bharatsahay/validation';
 import { SchemeService } from '../services/schemeService';
 import { SchemeModel } from '../models/Scheme.model';
@@ -30,10 +31,11 @@ export const getPublicSchemeById = async (req: Request, res: Response, next: Nex
     const { id } = req.params;
 
     // strictly find PUBLISHED scheme
-    const scheme = await SchemeModel.findOne({
-      $or: [{ _id: id }, { schemeCode: id.toUpperCase() }],
-      status: SchemeStatus.PUBLISHED,
-    }).populate('currentVersionId').lean();
+    const filter = Types.ObjectId.isValid(id)
+      ? { $or: [{ _id: id }, { schemeCode: id.toUpperCase() }], status: SchemeStatus.PUBLISHED }
+      : { schemeCode: id.toUpperCase(), status: SchemeStatus.PUBLISHED };
+
+    const scheme = await SchemeModel.findOne(filter).populate('currentVersionId').lean();
 
     if (!scheme) {
       throw new NotFoundError(`Published scheme '${id}' not found`);

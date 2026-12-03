@@ -11,7 +11,25 @@ import {
   IEligibilityEvaluationResponse,
   IDocumentRecord,
   IExtractedField,
+  ISchemeFeedback,
+  FeedbackCategory,
+  FeedbackReviewStatus,
+  IRecommendationProfileInput,
+  IRecommendationResponse,
+  ISemanticSearchResponse,
+  IInteractionEventInput,
+  IFeedbackRankingStatus,
 } from '@bharatsahay/shared';
+
+export interface ISchemeDetailsBundle {
+  scheme: IScheme;
+  currentVersion: ISchemeVersion | null;
+  sources: ISource[];
+  feedbackPolicy: {
+    canSubmit: boolean;
+    privateFeedbackAdminOnly: boolean;
+  };
+}
 
 export interface SchemeQueryParams {
   state?: string;
@@ -36,6 +54,38 @@ export const schemeService = {
   getPublicSchemeById: async (id: string): Promise<IScheme> => {
     const res = await ApiService.get<IScheme>(`/schemes/${id}`);
     if (!res.data) throw new Error('Scheme not found');
+    return res.data;
+  },
+
+  getPublicSchemeDetails: async (id: string): Promise<ISchemeDetailsBundle> => {
+    const res = await ApiService.get<ISchemeDetailsBundle>(`/schemes/${id}/details`);
+    if (!res.data) throw new Error('Scheme details not found');
+    return res.data;
+  },
+
+  submitSchemeFeedback: async (
+    schemeIdOrCode: string,
+    payload: { rating: number; category: FeedbackCategory; comment: string }
+  ): Promise<{ id: string; reviewStatus: FeedbackReviewStatus; message?: string }> => {
+    const res = await ApiService.post<{ id: string; reviewStatus: FeedbackReviewStatus }>(
+      `/schemes/${schemeIdOrCode}/feedback`,
+      payload
+    );
+    if (!res.data) throw new Error(res.error?.message || 'Failed to submit feedback');
+    return { ...res.data, message: res.message };
+  },
+
+  getAdminSchemeFeedback: async (schemeIdOrCode: string): Promise<ISchemeFeedback[]> => {
+    const res = await ApiService.get<ISchemeFeedback[]>(`/schemes/${schemeIdOrCode}/feedback`);
+    return res.data || [];
+  },
+
+  updateAdminFeedbackReview: async (
+    feedbackId: string,
+    payload: { reviewStatus: FeedbackReviewStatus; adminNotes?: string }
+  ): Promise<ISchemeFeedback> => {
+    const res = await ApiService.patch<ISchemeFeedback>(`/admin/feedback/${feedbackId}`, payload);
+    if (!res.data) throw new Error('Failed to update feedback review');
     return res.data;
   },
 
@@ -160,6 +210,35 @@ export const schemeService = {
   aiQuery: async (params: { query: string; language?: string; conversationId?: string }): Promise<IAIQueryResponse> => {
     const res = await ApiService.post<IAIQueryResponse>('/ai/query', params);
     if (!res.data) throw new Error('AI query failed');
+    return res.data;
+  },
+
+  getRecommendations: async (profile: IRecommendationProfileInput): Promise<IRecommendationResponse> => {
+    const res = await ApiService.post<IRecommendationResponse>('/ai/recommendations', profile);
+    if (!res.data) throw new Error('Recommendation request failed');
+    return res.data;
+  },
+
+  semanticSearch: async (params: {
+    query: string;
+    state?: string;
+    category?: string;
+    minSimilarity?: number;
+    limit?: number;
+  }): Promise<ISemanticSearchResponse> => {
+    const res = await ApiService.post<ISemanticSearchResponse>('/ai/semantic-search', params);
+    if (!res.data) throw new Error('Semantic search failed');
+    return res.data;
+  },
+
+  logInteraction: async (payload: IInteractionEventInput): Promise<void> => {
+    if (!payload.consentGranted) return;
+    await ApiService.post('/ai/interactions', payload);
+  },
+
+  getRankingStatus: async (): Promise<IFeedbackRankingStatus> => {
+    const res = await ApiService.get<IFeedbackRankingStatus>('/ai/ranking-status');
+    if (!res.data) throw new Error('Unable to load ranking model status');
     return res.data;
   },
 

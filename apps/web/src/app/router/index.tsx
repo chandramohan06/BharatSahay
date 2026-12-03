@@ -8,6 +8,7 @@ import { ForgotPasswordPage } from '../../pages/ForgotPasswordPage';
 import { DashboardPage } from '../../pages/DashboardPage';
 import { AdminPage } from '../../pages/AdminPage';
 import { SearchPage } from '../../pages/SearchPage';
+import { SchemeDetailsPage } from '../../pages/SchemeDetailsPage';
 import { EligibilityPage } from '../../pages/EligibilityPage';
 import { DocumentsPage } from '../../pages/DocumentsPage';
 import { useAuth } from '../providers/AuthProvider';
@@ -112,6 +113,16 @@ export const AppRouter: React.FC = () => {
             <ProtectedRoute>
               <Layout>
                 <SearchPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/schemes/:id"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <SchemeDetailsPage />
               </Layout>
             </ProtectedRoute>
           }

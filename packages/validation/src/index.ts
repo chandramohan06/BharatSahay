@@ -439,5 +439,57 @@ export const updateFeedbackReviewSchema = z.object({
 export type CreateSchemeFeedbackInput = z.infer<typeof createSchemeFeedbackSchema>;
 export type UpdateFeedbackReviewInput = z.infer<typeof updateFeedbackReviewSchema>;
 
+// Phase 3 ML Recommendations, Multilingual Semantic Search & Interaction Event Schemas
+export const recommendationRequestSchema = z.object({
+  age: z.number().int().min(0).max(120).optional(),
+  state: z.string().trim().max(100).optional(),
+  district: z.string().trim().max(100).optional(),
+  annualIncome: z.number().min(0).max(100000000).optional(),
+  occupation: z.string().trim().max(120).optional(),
+  education: z.string().trim().max(120).optional(),
+  gender: z.string().trim().max(40).optional(),
+  socialCategory: z.string().trim().max(40).optional(),
+  familyInfo: z.string().trim().max(300).optional(),
+  farmerStatus: z.boolean().optional(),
+  disabilityStatus: z.boolean().optional(),
+  bplStatus: z.boolean().optional(),
+  needs: z.string().trim().max(500).optional(),
+  categoryFilter: z.string().trim().max(100).optional(),
+  consentSensitiveFields: z.boolean().optional().default(false),
+  minScoreThreshold: z.number().min(0).max(1).optional().default(0.15),
+  limit: z.number().int().min(1).max(30).optional().default(10),
+});
+
+export const semanticSearchSchema = z.object({
+  query: z.string().trim().min(2, 'Search query must be at least 2 characters').max(500),
+  state: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(100).optional(),
+  minSimilarity: z.number().min(0).max(1).optional().default(0.08),
+  limit: z.number().int().min(1).max(30).optional().default(12),
+});
+
+export const interactionEventSchema = z.object({
+  schemeCode: z.string().trim().min(3).max(64),
+  eventType: z.enum([
+    'CLICK',
+    'BOOKMARK',
+    'SEARCH_IMPRESSION',
+    'HELPFUL_VOTE',
+    'NOT_HELPFUL_VOTE',
+    'APPLICATION_INTENT',
+  ]),
+  consentGranted: z.boolean().refine((v) => v === true, {
+    message: 'Explicit user consent is required to log interaction signals',
+  }),
+  language: z.enum(['en', 'hi', 'hinglish']).optional().default('en'),
+  queryContext: z.string().trim().max(160).optional(),
+  rankPosition: z.number().int().min(1).max(100).optional(),
+});
+
+export type RecommendationRequestInput = z.infer<typeof recommendationRequestSchema>;
+export type SemanticSearchInput = z.infer<typeof semanticSearchSchema>;
+export type InteractionEventInput = z.infer<typeof interactionEventSchema>;
+
+
 
 

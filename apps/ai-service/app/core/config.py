@@ -17,10 +17,15 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     VECTOR_STORE: str = "memory"  # memory | mongodb
     
-    # Retrieval Tuning
+    # Retrieval & ML Tuning
     TOP_K_RETRIEVAL: int = 6
     SIMILARITY_THRESHOLD: float = 0.25
     AI_REQUEST_TIMEOUT_SECONDS: float = 15.0
+    ML_RECOMMENDATION_THRESHOLD: float = 0.15
+    ML_INFERENCE_TIMEOUT_SECONDS: float = 10.0
+    ENABLE_TRANSFORMER_EMBEDDINGS: bool = False  # Set true when >=2GB RAM + HuggingFace weights available
+    EMBEDDING_CACHE_MAX_SIZE: int = 2000
+    FEEDBACK_RANKING_TRAINED: bool = False  # Model 3 explicitly untrained until real signals accrue
 
     model_config = SettingsConfigDict(
         env_file=".env",

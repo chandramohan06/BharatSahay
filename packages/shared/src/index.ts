@@ -794,3 +794,133 @@ export interface IDocumentConflict {
   resolved: boolean;
 }
 
+// ==========================================
+// Phase 3: ML Recommendations, Semantic Search & Ranking Architecture
+// ==========================================
+
+export type RecommendationRelevanceStatus =
+  | 'Likely Relevant'
+  | 'Requires More Information'
+  | 'Eligibility Not Established';
+
+export type AuthoritativeEligibilitySummaryStatus =
+  | 'Eligible'
+  | 'Potentially Eligible'
+  | 'Not Eligible'
+  | 'Insufficient Information';
+
+export interface IRecommendationProfileInput {
+  age?: number;
+  state?: string;
+  district?: string;
+  annualIncome?: number;
+  occupation?: string;
+  education?: string;
+  gender?: string;
+  socialCategory?: string;
+  familyInfo?: string;
+  farmerStatus?: boolean;
+  disabilityStatus?: boolean;
+  bplStatus?: boolean;
+  needs?: string;
+  categoryFilter?: string;
+  consentSensitiveFields?: boolean;
+  minScoreThreshold?: number;
+  limit?: number;
+}
+
+export interface IMatchedSchemeRecommendation {
+  schemeId: string;
+  schemeCode: string;
+  schemeName: string;
+  ministry: string;
+  category: string;
+  level: SchemeLevel | string;
+  state?: string;
+  relevanceScore: number;
+  relevanceStatus: RecommendationRelevanceStatus;
+  explanation: string;
+  matchedConditions: string[];
+  unmatchedConditions: string[];
+  missingProfileFields: string[];
+  officialUrl: string;
+  citations: ICitation[];
+  authoritativeEligibility?: {
+    status: AuthoritativeEligibilitySummaryStatus;
+    rawDecision: EligibilityDecision;
+    reasons: string[];
+    missingFields: string[];
+  };
+}
+
+export interface IRecommendationResponse {
+  modelVersion: string;
+  modelBackend: string;
+  thresholdApplied: number;
+  totalEvaluated: number;
+  recommendations: IMatchedSchemeRecommendation[];
+  disclaimer: string;
+  fallbackUsed: boolean;
+}
+
+export interface ISemanticSearchResult {
+  schemeId: string;
+  schemeCode: string;
+  schemeName: string;
+  ministry: string;
+  category: string;
+  level: SchemeLevel | string;
+  state?: string;
+  summary: string;
+  similarityScore: number;
+  officialUrl: string;
+  matchedSnippet?: string;
+  citations: ICitation[];
+}
+
+export interface ISemanticSearchResponse {
+  query: string;
+  detectedLanguage: 'en' | 'hi' | 'hinglish';
+  expandedQuery?: string;
+  modelName: string;
+  indexBackend: string;
+  fallbackUsed: boolean;
+  totalResults: number;
+  results: ISemanticSearchResult[];
+  latencyMs?: number;
+}
+
+export const InteractionEventType = {
+  CLICK: 'CLICK',
+  BOOKMARK: 'BOOKMARK',
+  SEARCH_IMPRESSION: 'SEARCH_IMPRESSION',
+  HELPFUL_VOTE: 'HELPFUL_VOTE',
+  NOT_HELPFUL_VOTE: 'NOT_HELPFUL_VOTE',
+  APPLICATION_INTENT: 'APPLICATION_INTENT',
+} as const;
+
+export type InteractionEventType = (typeof InteractionEventType)[keyof typeof InteractionEventType];
+
+export interface IInteractionEventInput {
+  schemeCode: string;
+  eventType: InteractionEventType;
+  consentGranted: boolean;
+  language?: 'en' | 'hi' | 'hinglish';
+  queryContext?: string;
+  rankPosition?: number;
+}
+
+export interface IFeedbackRankingStatus {
+  modelName: string;
+  modelVersion: string;
+  isTrained: boolean;
+  fallbackActive: boolean;
+  fallbackTarget: string;
+  retentionDays: number;
+  piiExcluded: boolean;
+  consentRequired: boolean;
+  offlineMetricsSpec: string[];
+  notes: string;
+}
+
+

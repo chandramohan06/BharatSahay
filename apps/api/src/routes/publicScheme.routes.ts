@@ -12,6 +12,7 @@ const router = Router();
 router.get('/', publicSchemeController.getPublicSchemes);
 router.get('/categories', publicSchemeController.getCategories);
 router.get('/states', publicSchemeController.getStates);
+router.get('/:id/details', publicSchemeController.getPublicSchemeDetails);
 router.get('/:id', publicSchemeController.getPublicSchemeById);
 
 // Citizen feedback submission (authenticated); feedback viewing strictly restricted to ADMIN

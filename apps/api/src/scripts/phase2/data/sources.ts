@@ -103,6 +103,11 @@ export const phase2VerifiedSources: Phase2SourceInput[] = [
   mkSrc('src_niti_gov', 'NITI Aayog Internship Official Portal', 'NITI Aayog', 'https://www.niti.gov.in', 'Official portal for NITI Aayog undergraduate, postgraduate, and research internships.'),
   mkSrc('src_pmrf_in', 'Prime Minister Research Fellows (PMRF) / Higher Ed', 'Ministry of Education', 'https://www.education.gov.in', 'Official guidelines for PMRF doctoral fellowships at IITs/IISc/NITs.'),
   mkSrc('src_scholarships_nsp', 'National Scholarship Portal (NSP)', 'MeitY / Participating Central Ministries', 'https://scholarships.gov.in', 'Unified National Scholarship Portal for Central, UGC, AICTE, and State scholarships.'),
+  mkSrc('src_nbcfdc_gov', 'National Backward Classes Finance & Development Corporation', 'Ministry of Social Justice and Empowerment', 'https://nbcfdc.gov.in', 'Nodal agency for NFOBC fellowships and OBC/EBC/DNT credit schemes.'),
+  mkSrc('src_dst_gov', 'Department of Science and Technology (DST)', 'Ministry of Science and Technology', 'https://dst.gov.in', 'Official portal for DST INSPIRE, WISE-KIRAN, and Vigyan Jyoti research schemes.'),
+  mkSrc('src_csir_res', 'CSIR Human Resource Development Group (NET/JRF)', 'Council of Scientific and Industrial Research', 'https://csirhrdg.res.in', 'Official portal for CSIR-UGC NET JRF/SRF doctoral fellowships.'),
+  mkSrc('src_pmgsy_gov', 'Pradhan Mantri Gram Sadak Yojana (PMGSY / OMMS)', 'Ministry of Rural Development', 'https://omms.nic.in', 'Official Online Management, Monitoring & Accounting portal for rural road connectivity.'),
+  mkSrc('src_pb_gov', 'Government of Punjab Citizen Portal', 'Government of Punjab', 'https://punjab.gov.in', 'Official Punjab state portal for Ashirwad, Atta-Dal, and state welfare schemes.', { state: 'Punjab' }),
 
   // ==========================================
   // WOMEN, CHILD & MATERNAL WELFARE PORTALS

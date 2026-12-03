@@ -529,7 +529,9 @@ export const HomePage: React.FC = () => {
                 <SchemeCard
                   key={scheme.id || scheme.schemeCode}
                   scheme={scheme}
-                  onViewDetails={(s) => setSelectedScheme(s)}
+                  onViewDetails={(s) =>
+                    navigate(`/schemes/${encodeURIComponent(s.schemeCode || s.id)}`)
+                  }
                   onCheckEligibility={(s) =>
                     navigate(`/eligibility?scheme=${encodeURIComponent(s.schemeCode || s.id)}`)
                   }

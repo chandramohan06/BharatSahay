@@ -8,8 +8,14 @@ import {
   ICitation,
   IQueryUnderstanding,
   IGroundingInfo,
-  SchemeLevel
+  SchemeLevel,
+  IRecommendationProfileInput,
+  IRecommendationResponse,
+  IMatchedSchemeRecommendation,
+  ISemanticSearchResponse,
+  IFeedbackRankingStatus,
 } from '@bharatsahay/shared';
+import type { SemanticSearchInput } from '@bharatsahay/validation';
 import { SchemeModel } from '../models/Scheme.model';
 import { SchemeVersionModel } from '../models/SchemeVersion.model';
 import { SourceModel } from '../models/Source.model';
@@ -97,6 +103,235 @@ export class AIServiceClient {
       logger.warn('AI service /query error, falling back to database-backed response:', error);
       return this.fallbackQuery(params.query);
     }
+  }
+
+  /**
+   * Model 1: Personalized Scheme Recommendation via Python AI Service (with safe DB fallback)
+   */
+  async recommend(profile: IRecommendationProfileInput): Promise<IRecommendationResponse> {
+    try {
+      const response = await fetch(`${this.baseUrl}/recommendations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profile),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+
+      if (!response.ok) {
+        throw new Error(`AI service /recommendations failed with status ${response.status}`);
+      }
+
+      const raw: any = await response.json();
+      const recommendations: IMatchedSchemeRecommendation[] = Array.isArray(raw.recommendations)
+        ? raw.recommendations.map((r: any) => ({
+            schemeId: r.scheme_id || r.schemeId || '',
+            schemeCode: r.scheme_code || r.schemeCode || '',
+            schemeName: r.scheme_name || r.schemeName || '',
+            ministry: r.ministry || 'Government of India',
+            category: r.category || 'General',
+            level: r.level || SchemeLevel.CENTRAL,
+            state: r.state ?? undefined,
+            relevanceScore: Number(r.relevance_score ?? r.relevanceScore ?? 0),
+            relevanceStatus: r.relevance_status || r.relevanceStatus || 'Requires More Information',
+            explanation: r.explanation || '',
+            matchedConditions: r.matched_conditions || r.matchedConditions || [],
+            unmatchedConditions: r.unmatched_conditions || r.unmatchedConditions || [],
+            missingProfileFields: r.missing_profile_fields || r.missingProfileFields || [],
+            officialUrl: r.official_url || r.officialUrl || 'https://india.gov.in',
+            citations: Array.isArray(r.citations) ? r.citations.map((c: any) => this.normalizeCitation(c)) : [],
+          }))
+        : [];
+
+      return {
+        modelVersion: raw.model_version || raw.modelVersion || 'model1-tfidf-profile-v1.0',
+        modelBackend: raw.model_backend || raw.modelBackend || 'scikit-learn-tfidf-cosine',
+        thresholdApplied: Number(raw.threshold_applied ?? raw.thresholdApplied ?? 0.15),
+        totalEvaluated: Number(raw.total_evaluated ?? raw.totalEvaluated ?? recommendations.length),
+        recommendations,
+        disclaimer:
+          raw.disclaimer ||
+          'Recommendations rank topical relevance only. Verify final status via the Deterministic Eligibility Engine.',
+        fallbackUsed: Boolean(raw.fallback_used ?? raw.fallbackUsed ?? false),
+      };
+    } catch (error) {
+      logger.warn('AI service /recommendations offline or errored; switching to MongoDB rule-keyword fallback:', error);
+      return this.fallbackRecommend(profile);
+    }
+  }
+
+  /**
+   * Model 2: Multilingual Semantic Search (English, Hindi Devanagari, Romanized Hinglish)
+   */
+  async semanticSearch(params: SemanticSearchInput): Promise<ISemanticSearchResponse> {
+    try {
+      const response = await fetch(`${this.baseUrl}/semantic-search`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+
+      if (!response.ok) {
+        throw new Error(`AI service /semantic-search failed with status ${response.status}`);
+      }
+
+      const raw: any = await response.json();
+      const results = Array.isArray(raw.results)
+        ? raw.results.map((r: any) => ({
+            schemeId: r.scheme_id || r.schemeId || '',
+            schemeCode: r.scheme_code || r.schemeCode || '',
+            schemeName: r.scheme_name || r.schemeName || '',
+            ministry: r.ministry || 'Government of India',
+            category: r.category || 'General',
+            level: r.level || SchemeLevel.CENTRAL,
+            state: r.state ?? undefined,
+            summary: r.summary || '',
+            similarityScore: Number(r.similarity_score ?? r.similarityScore ?? 0),
+            officialUrl: r.official_url || r.officialUrl || 'https://india.gov.in',
+            matchedSnippet: r.matched_snippet || r.matchedSnippet,
+            citations: Array.isArray(r.citations) ? r.citations.map((c: any) => this.normalizeCitation(c)) : [],
+          }))
+        : [];
+
+      return {
+        query: raw.query || params.query,
+        detectedLanguage: raw.detected_language || raw.detectedLanguage || 'en',
+        expandedQuery: raw.expanded_query || raw.expandedQuery,
+        modelName: raw.model_name || raw.modelName || 'bharatsahay-multilingual-hinglish-dense-v1',
+        indexBackend: raw.index_backend || raw.indexBackend || 'numpy-l2-cosine',
+        fallbackUsed: Boolean(raw.fallback_used ?? raw.fallbackUsed ?? false),
+        totalResults: Number(raw.total_results ?? raw.totalResults ?? results.length),
+        results,
+        latencyMs: raw.latency_ms ?? raw.latencyMs,
+      };
+    } catch (error) {
+      logger.warn('AI service /semantic-search offline or errored; falling back to MongoDB search:', error);
+      return this.fallbackSemanticSearch(params);
+    }
+  }
+
+  /**
+   * Model 3 Architecture Status (Explicitly reports untrained fallback status)
+   */
+  async getRankingStatus(): Promise<IFeedbackRankingStatus> {
+    try {
+      const response = await fetch(`${this.baseUrl}/ranking/status`, {
+        signal: AbortSignal.timeout(Math.min(this.timeoutMs, 5000)),
+      });
+      if (!response.ok) {
+        throw new Error(`AI service /ranking/status failed with status ${response.status}`);
+      }
+      const raw: any = await response.json();
+      return {
+        modelName: raw.model_name || raw.modelName || 'bharatsahay-feedback-ltr-architecture',
+        modelVersion: raw.model_version || raw.modelVersion || 'ltr_v0_untrained',
+        isTrained: Boolean(raw.is_trained ?? raw.isTrained ?? false),
+        fallbackActive: Boolean(raw.fallback_active ?? raw.fallbackActive ?? true),
+        fallbackTarget: raw.fallback_target || raw.fallbackTarget || 'Model 1 (PersonalizedSchemeRecommender)',
+        retentionDays: Number(raw.retention_days ?? raw.retentionDays ?? 90),
+        piiExcluded: Boolean(raw.pii_excluded ?? raw.piiExcluded ?? true),
+        consentRequired: Boolean(raw.consent_required ?? raw.consentRequired ?? true),
+        offlineMetricsSpec: raw.offline_metrics_spec || raw.offlineMetricsSpec || ['NDCG@5', 'NDCG@10', 'MRR'],
+        notes: raw.notes || 'Architecture prepared; safe fallback to Model 1 active.',
+      };
+    } catch {
+      return {
+        modelName: 'bharatsahay-feedback-ltr-architecture',
+        modelVersion: 'ltr_v0_untrained',
+        isTrained: false,
+        fallbackActive: true,
+        fallbackTarget: 'Model 1 (PersonalizedSchemeRecommender - TF-IDF + Structured Rules)',
+        retentionDays: 90,
+        piiExcluded: true,
+        consentRequired: true,
+        offlineMetricsSpec: ['NDCG@5', 'NDCG@10', 'MRR', 'CTR_at_K', 'Helpful_Ratio'],
+        notes: 'AI service unreachable; untrained architecture specification reported cleanly.',
+      };
+    }
+  }
+
+  private async fallbackRecommend(profile: IRecommendationProfileInput): Promise<IRecommendationResponse> {
+    const terms: string[] = [];
+    if (profile.needs) terms.push(profile.needs);
+    if (profile.occupation) terms.push(profile.occupation);
+    if (profile.education) terms.push(profile.education);
+    if (profile.farmerStatus) terms.push('farmer agriculture kisan');
+    if (profile.disabilityStatus) terms.push('disability divyang pension');
+    if (profile.bplStatus) terms.push('bpl housing welfare');
+    const queryStr = terms.join(' ').trim() || profile.categoryFilter || 'welfare assistance';
+    const limit = profile.limit || 10;
+
+    const dbFilter: Record<string, any> = {
+      status: 'PUBLISHED',
+      schemeCode: { $not: /^SCHEME_E2E_/i },
+    };
+    if (profile.categoryFilter) {
+      dbFilter.category = { $regex: profile.categoryFilter, $options: 'i' };
+    }
+    const tokens = queryStr.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((t) => t.length > 2);
+    if (tokens.length > 0) {
+      const rx = tokens.join('|');
+      dbFilter.$or = [
+        { name: { $regex: rx, $options: 'i' } },
+        { description: { $regex: rx, $options: 'i' } },
+        { category: { $regex: rx, $options: 'i' } },
+      ];
+    }
+
+    const schemes = await SchemeModel.find(dbFilter).limit(limit).lean();
+    const recommendations: IMatchedSchemeRecommendation[] = schemes.map((s: any, idx: number) => ({
+      schemeId: s._id.toString(),
+      schemeCode: s.schemeCode,
+      schemeName: s.name,
+      ministry: s.ministry,
+      category: s.category,
+      level: s.level,
+      state: s.state,
+      relevanceScore: Number(Math.max(0.4, 0.82 - idx * 0.04).toFixed(4)),
+      relevanceStatus: profile.annualIncome !== undefined || profile.age !== undefined ? 'Requires More Information' : 'Requires More Information',
+      explanation: `Matched via verified ${s.category} scheme catalog fallback. Confirm rules with deterministic eligibility check.`,
+      matchedConditions: [],
+      unmatchedConditions: [],
+      missingProfileFields: profile.annualIncome === undefined ? ['annualIncome'] : [],
+      officialUrl: 'https://india.gov.in',
+      citations: [],
+    }));
+
+    return {
+      modelVersion: 'fallback-mongo-keyword-v1',
+      modelBackend: 'mongodb-published-fallback',
+      thresholdApplied: profile.minScoreThreshold ?? 0.15,
+      totalEvaluated: schemes.length,
+      recommendations,
+      disclaimer: 'Fallback mode used while Python ML service is unavailable. Final eligibility uses the Deterministic Eligibility Engine.',
+      fallbackUsed: true,
+    };
+  }
+
+  private async fallbackSemanticSearch(params: SemanticSearchInput): Promise<ISemanticSearchResponse> {
+    const basic = await this.fallbackSearch(params.query, params.limit || 12);
+    const filtered = basic.results.filter((item) => !item.schemeCode.startsWith('SCHEME_E2E_'));
+    return {
+      query: params.query,
+      detectedLanguage: /[\u0900-\u097f]/.test(params.query) ? 'hi' : 'en',
+      modelName: 'mongodb-regex-fallback',
+      indexBackend: 'mongodb-fallback',
+      fallbackUsed: true,
+      totalResults: filtered.length,
+      results: filtered.map((item) => ({
+        schemeId: item.schemeId,
+        schemeCode: item.schemeCode,
+        schemeName: item.schemeName,
+        ministry: item.ministry,
+        category: item.category,
+        level: item.level,
+        state: item.state,
+        summary: item.summary,
+        similarityScore: item.relevanceScore,
+        officialUrl: item.officialUrl,
+        citations: item.citations,
+      })),
+    };
   }
 
   private normalizeCitation(c: any): ICitation {

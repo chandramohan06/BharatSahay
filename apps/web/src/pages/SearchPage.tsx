@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { schemeService } from '../services/schemeService';
-import { IAIQueryResponse, IAISearchResponse, IScheme } from '@bharatsahay/shared';
+import {
+  IAIQueryResponse,
+  IAISearchResponse,
+  IScheme,
+  IRecommendationResponse,
+  ISemanticSearchResponse,
+} from '@bharatsahay/shared';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -38,13 +44,25 @@ export const SearchPage: React.FC = () => {
   const initialQuery = searchParams.get('q') || '';
 
   const [query, setQuery] = useState(initialQuery);
-  const [mode, setMode] = useState<'ai_query' | 'search' | 'browse'>(
+  const [mode, setMode] = useState<'ai_query' | 'semantic' | 'recommendations' | 'search' | 'browse'>(
     searchParams.get('mode') === 'browse' ? 'browse' : 'ai_query'
   );
   const [isLoading, setIsLoading] = useState(false);
   const [queryResponse, setQueryResponse] = useState<IAIQueryResponse | null>(null);
   const [searchResponse, setSearchResponse] = useState<IAISearchResponse | null>(null);
+  const [semanticResponse, setSemanticResponse] = useState<ISemanticSearchResponse | null>(null);
+  const [recResponse, setRecResponse] = useState<IRecommendationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Personalized Recommendation Profile Form State (Model 1)
+  const [recAge, setRecAge] = useState<string>('');
+  const [recState, setRecState] = useState<string>('');
+  const [recIncome, setRecIncome] = useState<string>('');
+  const [recOccupation, setRecOccupation] = useState<string>('');
+  const [recNeeds, setRecNeeds] = useState<string>('');
+  const [recFarmer, setRecFarmer] = useState<boolean>(false);
+  const [recConsentSensitive, setRecConsentSensitive] = useState<boolean>(false);
+  const [recGender, setRecGender] = useState<string>('');
 
   // Directory of all schemes for browsing
   const [allSchemes, setAllSchemes] = useState<IScheme[]>([]);
@@ -79,14 +97,56 @@ export const SearchPage: React.FC = () => {
         const res = await schemeService.aiQuery({ query: targetQuery });
         setQueryResponse(res);
         setSearchResponse(null);
+        setSemanticResponse(null);
+        setRecResponse(null);
+      } else if (mode === 'semantic') {
+        const res = await schemeService.semanticSearch({
+          query: targetQuery,
+          category: selectedCategory || undefined,
+          limit: 12,
+        });
+        setSemanticResponse(res);
+        setQueryResponse(null);
+        setSearchResponse(null);
+        setRecResponse(null);
       } else {
         const res = await schemeService.aiSearch({ query: targetQuery, limit: 12 });
         setSearchResponse(res);
         setQueryResponse(null);
+        setSemanticResponse(null);
+        setRecResponse(null);
       }
     } catch (err: any) {
       console.error('Search failure:', err);
       setError(err.message || 'Unable to retrieve government scheme intelligence. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGetRecommendations = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await schemeService.getRecommendations({
+        age: recAge ? Number(recAge) : undefined,
+        state: recState.trim() || undefined,
+        annualIncome: recIncome ? Number(recIncome) : undefined,
+        occupation: recOccupation.trim() || undefined,
+        needs: recNeeds.trim() || undefined,
+        farmerStatus: recFarmer || undefined,
+        consentSensitiveFields: recConsentSensitive,
+        gender: recConsentSensitive && recGender ? recGender : undefined,
+        categoryFilter: selectedCategory || undefined,
+        limit: 12,
+      });
+      setRecResponse(res);
+      setSemanticResponse(null);
+      setQueryResponse(null);
+      setSearchResponse(null);
+    } catch (err: any) {
+      setError(err.message || 'Unable to compute personalized scheme recommendations.');
     } finally {
       setIsLoading(false);
     }
@@ -174,7 +234,7 @@ export const SearchPage: React.FC = () => {
           </label>
 
           {/* Mode Switcher */}
-          <div className="inline-flex rounded-xl p-1 bg-slate-100 border border-slate-200 text-xs font-semibold">
+          <div className="inline-flex flex-wrap rounded-xl p-1 bg-slate-100 border border-slate-200 text-xs font-semibold gap-1">
             <button
               type="button"
               onClick={() => setMode('ai_query')}
@@ -185,6 +245,28 @@ export const SearchPage: React.FC = () => {
               }`}
             >
               AI Grounded Guidance
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('semantic')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                mode === 'semantic'
+                  ? 'bg-white text-blue-700 shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Multilingual Semantic Search
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('recommendations')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                mode === 'recommendations'
+                  ? 'bg-white text-blue-700 shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Personalized Matches
             </button>
             <button
               type="button"
@@ -211,7 +293,88 @@ export const SearchPage: React.FC = () => {
           </div>
         </div>
 
-        {mode !== 'browse' ? (
+        {mode === 'recommendations' ? (
+          <form onSubmit={handleGetRecommendations} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Age</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={120}
+                  value={recAge}
+                  onChange={(e) => setRecAge(e.target.value)}
+                  placeholder="e.g. 34"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">State / UT</label>
+                <input
+                  type="text"
+                  value={recState}
+                  onChange={(e) => setRecState(e.target.value)}
+                  placeholder="e.g. Bihar"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Annual Income (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={recIncome}
+                  onChange={(e) => setRecIncome(e.target.value)}
+                  placeholder="e.g. 150000"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Occupation</label>
+                <input
+                  type="text"
+                  value={recOccupation}
+                  onChange={(e) => setRecOccupation(e.target.value)}
+                  placeholder="e.g. Farmer / Student"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-4">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Primary Need / Goal (English, Hindi, or Hinglish)</label>
+                <input
+                  type="text"
+                  value={recNeeds}
+                  onChange={(e) => setRecNeeds(e.target.value)}
+                  placeholder="e.g. kheti ke liye paisa ya college scholarship"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" checked={recFarmer} onChange={(e) => setRecFarmer(e.target.checked)} />
+                  <span>Farmer / cultivator household</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" checked={recConsentSensitive} onChange={(e) => setRecConsentSensitive(e.target.checked)} />
+                  <span>Consent to use optional gender filter</span>
+                </label>
+                {recConsentSensitive && (
+                  <select value={recGender} onChange={(e) => setRecGender(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                    <option value="">Any gender</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
+                )}
+              </div>
+              <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700 font-bold">
+                <Sparkles className="w-4 h-4 mr-1.5" />
+                <span>{isLoading ? 'Matching Schemes...' : 'Get Personalized Recommendations'}</span>
+              </Button>
+            </div>
+          </form>
+        ) : mode !== 'browse' ? (
           /* Search Input Box */
           <div className="relative">
             <textarea
@@ -323,7 +486,7 @@ export const SearchPage: React.FC = () => {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => setSelectedSchemeForModal(scheme)}
+                      onClick={() => navigate(`/schemes/${encodeURIComponent(scheme.schemeCode || scheme.id)}`)}
                       className="text-xs font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
                     >
                       View Details
@@ -371,6 +534,112 @@ export const SearchPage: React.FC = () => {
           <div>
             <p className="font-bold">Retrieval Notice</p>
             <p className="text-xs text-rose-700 mt-0.5">{error}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Model 2: Multilingual Semantic Search Results */}
+      {semanticResponse && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-200">
+            <div>
+              <p className="text-sm font-bold text-slate-900">
+                Found {semanticResponse.totalResults} semantically matched scheme(s) for "{semanticResponse.query}"
+              </p>
+              <p className="text-xs text-slate-500">
+                Backend: {semanticResponse.indexBackend} • Model: {semanticResponse.modelName}
+                {semanticResponse.latencyMs !== undefined ? ` • ${semanticResponse.latencyMs}ms` : ''}
+              </p>
+            </div>
+            <Badge variant="blue">Detected Language: {semanticResponse.detectedLanguage.toUpperCase()}</Badge>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {semanticResponse.results.map((item) => (
+              <Card key={item.schemeCode} className="p-5 flex flex-col justify-between border-slate-200 rounded-2xl space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="blue">{item.category}</Badge>
+                    <Badge variant="green">Match {(item.similarityScore * 100).toFixed(0)}%</Badge>
+                  </div>
+                  <h4 className="text-sm font-bold text-slate-900">{item.schemeName}</h4>
+                  <p className="text-xs text-slate-500">{item.ministry}</p>
+                  <p className="text-xs text-slate-600 line-clamp-3">{item.summary}</p>
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/schemes/${encodeURIComponent(item.schemeCode || item.schemeId)}`)}
+                    className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    View 8-Tab Scheme Page →
+                  </button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Model 1: Personalized Recommendations + Authoritative Rule Engine Decisions */}
+      {recResponse && (
+        <div className="space-y-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+            <span>{recResponse.disclaimer}</span>
+            <Badge variant="slate">{recResponse.modelBackend}</Badge>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {recResponse.recommendations.map((rec) => (
+              <Card key={rec.schemeCode} className="p-5 border-slate-200 rounded-2xl flex flex-col justify-between space-y-4">
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="blue">{rec.relevanceStatus}</Badge>
+                      <span className="text-xs font-bold text-slate-700">Score {(rec.relevanceScore * 100).toFixed(0)}%</span>
+                    </div>
+                    {rec.authoritativeEligibility && (
+                      <Badge
+                        variant={
+                          rec.authoritativeEligibility.status === 'Eligible'
+                            ? 'green'
+                            : rec.authoritativeEligibility.status === 'Not Eligible'
+                            ? 'slate'
+                            : 'amber'
+                        }
+                      >
+                        Rule Engine: {rec.authoritativeEligibility.status}
+                      </Badge>
+                    )}
+                  </div>
+                  <h4 className="text-base font-bold text-slate-900">{rec.schemeName}</h4>
+                  <p className="text-xs text-slate-500">{rec.ministry}</p>
+                  <p className="text-xs text-slate-700 leading-relaxed">{rec.explanation}</p>
+                  {rec.missingProfileFields.length > 0 && (
+                    <p className="text-[11px] text-amber-700 font-medium">
+                      Missing profile inputs: {rec.missingProfileFields.join(', ')}
+                    </p>
+                  )}
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate(`/schemes/${encodeURIComponent(rec.schemeCode || rec.schemeId)}`)}
+                  >
+                    View 8-Tab Details
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => navigate(`/eligibility?scheme=${encodeURIComponent(rec.schemeCode || rec.schemeId)}`)}
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    Full Eligibility Check
+                  </Button>
+                </div>
+              </Card>
+            ))}
           </div>
         </div>
       )}
@@ -742,7 +1011,7 @@ export const SearchPage: React.FC = () => {
                 <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={() => openSchemeModalByCode(scheme.schemeCode || scheme.schemeId)}
+                    onClick={() => navigate(`/schemes/${encodeURIComponent(scheme.schemeCode || scheme.schemeId)}`)}
                     className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
                   >
                     View Details

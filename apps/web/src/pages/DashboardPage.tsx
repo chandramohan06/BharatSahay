@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../app/providers/AuthProvider';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -9,6 +10,7 @@ import { User, Shield, Search, Sparkles, Filter, ExternalLink, Info } from 'luci
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [schemes, setSchemes] = useState<IScheme[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
@@ -165,7 +167,11 @@ export const DashboardPage: React.FC = () => {
                 <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
                   {scheme.benefitSummary}
                 </span>
-                <Button size="sm" variant="outline" onClick={() => setSelectedScheme(scheme)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => navigate(`/schemes/${encodeURIComponent(scheme.schemeCode || scheme.id)}`)}
+                >
                   Details
                 </Button>
               </div>
